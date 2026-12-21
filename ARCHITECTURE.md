@@ -1,17 +1,23 @@
 # Korsa architecture proposal
 
-The [product brief](BRIEF.md) describes the rider experience. This is the proposed structure for the Rabat, Salé and Témara pilot. The [phase roadmap](specs/README.md) defines when each part is introduced.
+The [product brief](BRIEF.md) describes the rider experience. This is the proposed structure for the Rabat, Salé and Témara pilot. The [phase roadmap](specs/README.md) defines when each part is introduced, the [decision records](docs/adr/README.md) say why, and the [code architecture](docs/architecture.md) says where code goes.
+
+**Today** the workspace has the API, the web app and the shared packages, with one health check running through them. Everything about maps, taxis and accounts below is still to be built.
 
 ## One TypeScript workspace
 
-| Proposed path | Responsibility | Starting point |
-| --- | --- | --- |
-| `apps/web` | Plan trips, draw and review routes, compare alternatives and reproduce reported problems in a browser | React, Vite, [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/) |
-| `apps/mobile` | Plan trips in the street, record rides with consent and save contributions offline | Expo, React Native, [MapLibre React Native](https://maplibre.org/maplibre-react-native/docs/setup/getting-started/), SQLite |
-| `apps/api` | Accept observations, apply trust rules, search the network and return itineraries to both clients | Node.js, Hono, tRPC, Better Auth, Drizzle, PostgreSQL with PostGIS |
-| `packages/domain` | Define shared data shapes and pure rules | TypeScript and Zod |
+| Path                         | Responsibility                                                                                        | Built with                                                                                                                  |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`                   | Plan trips, draw and review routes, compare alternatives and reproduce reported problems in a browser | React, Vite+, TanStack Router, Tailwind, Base UI, [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/) (phase 01)    |
+| `apps/mobile` (phase 12)     | Plan trips in the street, record rides with consent and save contributions offline                    | Expo, React Native, [MapLibre React Native](https://maplibre.org/maplibre-react-native/docs/setup/getting-started/), SQLite |
+| `apps/api`                   | Accept observations, apply trust rules, search the network and return itineraries to both clients     | Node.js, Hono, oRPC, Drizzle, Better Auth (phase 05)                                                                        |
+| `packages/contracts`         | Declare every API procedure, its input, output and expected errors                                    | Zod and oRPC                                                                                                                |
+| `packages/domain` (phase 02) | Define the transport concepts, their shapes and pure rules                                            | TypeScript and Zod                                                                                                          |
+| `packages/db`                | Own the tables, migrations and connections                                                            | Drizzle, PostgreSQL with PostGIS (phase 02), PGlite for local work and tests                                                |
+| `packages/result`            | Carry success or failure as a value                                                                   | TypeScript                                                                                                                  |
+| `packages/ui`                | Web design tokens and controls                                                                        | Tailwind and Base UI                                                                                                        |
 
-Use pnpm workspaces. Both clients use the same typed API and TanStack Query. Share the map style, feature data and route labels. Keep browser and native map controls in their respective apps. Start with a desktop workflow where a developer can click an origin and destination, compare the resulting paths, edit a sketch and repeat the search. A shareable link should contain public location references or explicitly chosen test pins, never a private GPS trace.
+`packages/domain` knows nothing of oRPC, the database or React. `packages/contracts` builds on it, and the API and both clients build on the contracts. Neither client imports the server. Both use the same typed API and TanStack Query. Share the map style, feature data and route labels. Keep browser and native map controls in their respective apps. Start with a desktop workflow where a developer can click an origin and destination, compare the resulting paths, edit a sketch and repeat the search. A shareable link should contain public location references or explicitly chosen test pins, never a private GPS trace.
 
 Keep the domain package small. It defines places, directional connections, observations, pickup and drop-off policies, fares, wait ranges and itinerary legs. It also defines rules such as counting a contributor once per claim and preventing a price dispute from disabling a route. The API applies these rules to authenticated submissions. Database queries, routing calls and UI state stay outside the package.
 
@@ -19,11 +25,11 @@ Keep the domain package small. It defines places, directional connections, obser
 
 Keep incoming observations separate from the network used for directions. Store the source, observation date, contributor and affected detail. Use a client-generated submission ID so a retry after losing connectivity cannot add a second vote.
 
-| Evidence | What it can establish after review | What remains unknown |
-| --- | --- | --- |
-| Endpoints from memory | A service operates in the reported direction | Exact streets and intermediate boarding |
-| Hand-drawn path | A likely sequence of streets and landmarks | Which sections allow pickups or drop-offs |
-| Reviewed GPS recording | The path taken on one ride | Whether every ride takes it or has seats available |
+| Evidence               | What it can establish after review           | What remains unknown                               |
+| ---------------------- | -------------------------------------------- | -------------------------------------------------- |
+| Endpoints from memory  | A service operates in the reported direction | Exact streets and intermediate boarding            |
+| Hand-drawn path        | A likely sequence of streets and landmarks   | Which sections allow pickups or drop-offs          |
+| Reviewed GPS recording | The path taken on one ride                   | Whether every ride takes it or has seats available |
 
 The API checks submissions before using them in directions. Flag implausible jumps, duplicate traces and conflicting reports for review. Repeated submissions by one person cannot independently confirm a claim. Keep alternative paths when riders report genuine route variants. Never infer a return service from an outbound ride.
 

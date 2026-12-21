@@ -2,7 +2,7 @@
 
 **Requires** — The station search and journey API through phase 11.
 
-**Build** — Introduce `apps/mobile` with Expo, React Native and a MapLibre development build. Reuse the typed API, domain schemas and TanStack Query. Search by name or pin, browse stations, compare journeys and inspect individual legs. Allow manual starting points without location access.
+**Build** — Introduce `apps/mobile` with Expo, React Native and a MapLibre development build. Reuse `packages/contracts`, `packages/domain` and TanStack Query. The lint rules were written for a browser app: decide which apply to Expo Router files, native components and styling, and record it in [docs/conventions.md](../docs/conventions.md) with canary samples. Search by name or pin, browse stations, compare journeys and inspect individual legs. Allow manual starting points without location access.
 
 **Prove it**
 

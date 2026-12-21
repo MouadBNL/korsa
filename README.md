@@ -1,0 +1,44 @@
+# Korsa
+
+A community-built journey planner for Morocco that treats grand taxis as public transport: which
+queue to join, what to ask for, what a seat costs and where to get off. The pilot covers Rabat,
+Salé and Témara.
+
+There is no product feature yet. The app shows one health check, wired through every layer. The
+next step is [phase 01, the pilot map](specs/01-pilot-map.md).
+
+## Quick start
+
+Needs [Vite+](https://viteplus.dev) (`vp`), which provides the pinned Node and pnpm. No database
+server: the API runs on PGlite in `.data/pglite` unless `DATABASE_URL` is set.
+
+```sh
+vp install     # dependencies, and the pre-commit hook
+pnpm check     # format, lint, types, boundaries, tests, dead code, duplicates
+pnpm dev       # web on http://localhost:5173, API on :3001
+```
+
+`pnpm e2e` runs the browser journeys and needs Playwright's Chromium once:
+`pnpm -C e2e exec playwright install chromium`. Ports and `DATABASE_URL` are in `.env.example`;
+copy it to `.env` to change them.
+
+## Where to read what
+
+| Question                                  | File                                         |
+| ----------------------------------------- | -------------------------------------------- |
+| What are we building, and for whom?       | [BRIEF.md](BRIEF.md)                         |
+| What comes next, and what is done?        | [specs/README.md](specs/README.md)           |
+| What does this word mean?                 | [GLOSSARY.md](GLOSSARY.md)                   |
+| Why was it decided this way?              | [docs/adr/](docs/adr/README.md)              |
+| What is the system made of?               | [ARCHITECTURE.md](ARCHITECTURE.md)           |
+| Where does this code go, and how?         | [docs/architecture.md](docs/architecture.md) |
+| Which rule failed, and why does it exist? | [docs/conventions.md](docs/conventions.md)   |
+| What data do we have?                     | [research/](research/grands-taxis/README.md) |
+| How should an AI agent work here?         | [AGENTS.md](AGENTS.md)                       |
+
+## Stack
+
+Vite+ monorepo with pnpm, strict TypeScript, oxlint, oxfmt, Knip, jscpd, Vitest and Playwright.
+API: Node, Hono, oRPC, Drizzle on Postgres or PGlite. Web: React 19 with the React Compiler,
+TanStack Router and Query, Tailwind v4, Base UI. PostGIS, MapLibre, Better Auth and Expo arrive
+with the phases that need them.

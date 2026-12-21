@@ -2,7 +2,7 @@
 
 **Requires** — Phase 04 search and the station API.
 
-**Build** — Keep browsing public. Use Better Auth for a local test sign-in flow. Let a signed-in rider drop a pin, select an existing station or suggest a new one, and describe a queue using a name or landmark. Suggest nearby matches before submission. Store the contributor from the server session, observation time, provenance and a stable submission ID. New pins start unverified.
+**Build** — Keep browsing public. Use Better Auth for a local test sign-in flow, following the authentication recipe in [docs/backend.md](../docs/backend.md). Let a signed-in rider drop a pin, select an existing station or suggest a new one, and describe a queue using a name or landmark. Suggest nearby matches before submission. Store the contributor from the server session, observation time, provenance and a stable submission ID. New pins start unverified.
 
 **Prove it**
 
