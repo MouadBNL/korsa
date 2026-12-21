@@ -8,9 +8,10 @@ how to add the next thing, step by step.
 
 ## How we work
 
-One phase at a time, each in its own session. `specs/README.md` has the roadmap and status.
+One phase at a time, each in its own session. Each phase is a GitHub issue; `specs/README.md` has
+the roadmap and the handoff rules.
 
-1. **Read** the phase's spec, the code it touches and `GLOSSARY.md`. Open `BRIEF.md`,
+1. **Read** the phase's spec issue, the code it touches and `GLOSSARY.md`. Open `BRIEF.md`,
    `ARCHITECTURE.md` or a record in `docs/adr/` only for a specific question.
 2. **Raise conflicts before coding.** If the spec contradicts the code, the glossary or a decision
    record, say so and ask.
@@ -97,7 +98,7 @@ tools/canary           Proves the root lint config still fires each rule it clai
 tools/rename-scope     `node tools/rename-scope/src/main.ts <name>`: renames the @korsa/* scope
 tools/workspace-check  Fails on a dependency version written outside the catalog
 research/              Source data and its provenance (OpenStreetMap, ODbL). Never reformatted
-specs/                 The phases, their acceptance checks and status
+specs/                 The roadmap and handoff rules. The specs are GitHub issues
 docs/adr/              Decision records
 vite.config.ts         Root config: fmt, lint rules, boundaries, size limits, task cache, staged
 knip.config.ts         Dead code: unused files, exports, dependencies (docs/conventions.md)
@@ -172,6 +173,22 @@ convention with the rule that checks it).
   pnpm itself only checks `pnpm add`). Then `vp install`.
 - **Guardrails are proven.** A new lint rule or boundary gets a canary case that violates it and a
   row in `docs/conventions.md` (`docs/testing.md`, "Recipe: a lint rule and its canary case").
+
+## Agent skills
+
+### Issue tracker
+
+Specs, tickets, bugs and ideas are GitHub issues on `MouadBNL/korsa`. The repo is public, so never
+put personal details, precise home locations or raw traces in one. See
+`docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels, unchanged. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/domain.md`.
 
 ## Docs
 

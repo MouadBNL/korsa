@@ -249,7 +249,7 @@ it("returns the declared SERVICE_UNAVAILABLE error while shutting down", async (
 
 ## Recipe: authentication (not built yet)
 
-There are no users yet. Phase 05 (`specs/05-new-places.md`) adds them with Better Auth:
+There are no users yet. Phase 05 ([issue 5](https://github.com/MouadBNL/korsa/issues/5)) adds them with Better Auth:
 
 1. **Pick the library and wrap it.** Mount its HTTP handler in `app.ts` (for example on
    `/api/auth/*`) and add the path to the web dev server's proxy in `apps/web/vite.config.ts`

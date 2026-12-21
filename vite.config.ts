@@ -100,6 +100,9 @@ export default defineConfig({
       "pnpm-lock.yaml",
       "packages/db/migrations/**",
       "research/**",
+      // Installed from mattpocock/skills (skills-lock.json): kept as published.
+      ".agents/**",
+      ".claude/skills/**",
     ],
   },
 

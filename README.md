@@ -5,7 +5,7 @@ queue to join, what to ask for, what a seat costs and where to get off. The pilo
 Salé and Témara.
 
 There is no product feature yet. The app shows one health check, wired through every layer. The
-next step is [phase 01, the pilot map](specs/01-pilot-map.md).
+next step is [phase 01, the pilot map](https://github.com/MouadBNL/korsa/issues/1).
 
 ## Quick start
 
