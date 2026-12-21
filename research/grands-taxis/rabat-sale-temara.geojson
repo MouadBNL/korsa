@@ -1,0 +1,631 @@
+{
+  "type": "FeatureCollection",
+  "attribution": "© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright",
+  "source": "Geofabrik Morocco 2026-12-20",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 1,
+        "city": "Rabat",
+        "district": "Hassan",
+        "nearby_street": "Avenue Hassan II",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/way/267249424",
+        "name": "",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "bbox_center",
+        "osm_edit_date": "2025-05-08"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8333077,
+          34.0233195
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 2,
+        "city": "Rabat",
+        "district": "Hassan",
+        "nearby_street": "Rue Melilia",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/node/3586353518",
+        "name": "",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "node",
+        "osm_edit_date": "2023-06-09"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8313526,
+          34.0225569
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 3,
+        "city": "Rabat",
+        "district": "Hassan",
+        "nearby_street": "Rue Liban",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/node/8191082094",
+        "name": "",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "node",
+        "osm_edit_date": "2020-12-03"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8425271,
+          34.0202169
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 4,
+        "city": "Rabat",
+        "district": "Agdal-Riyad",
+        "nearby_street": "Avenue Abderrahmane Al Ghafiki",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/node/3586376540",
+        "name": "",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "node",
+        "osm_edit_date": "2024-04-29"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8550134,
+          34.0016744
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 5,
+        "city": "Rabat",
+        "district": "Agdal-Riyad",
+        "nearby_street": "Rue Mohamed Bel Hassan Al Wazani",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/node/14179987663",
+        "name": "",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "node",
+        "osm_edit_date": "2026-09-14"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8556962,
+          34.0006754
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 6,
+        "city": "Rabat",
+        "district": "Agdal-Riyad",
+        "nearby_street": "Place Abou Bakr Asseddik",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/node/4510444189",
+        "name": "Agdal - cente ville",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "node",
+        "osm_edit_date": "2024-04-28"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8495868,
+          34.0005629
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 7,
+        "city": "Rabat",
+        "district": "Agdal-Riyad",
+        "nearby_street": "Avenue Abderrahmane Al Ghafiki",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/node/14179987664",
+        "name": "",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "node",
+        "osm_edit_date": "2026-09-14"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8561358,
+          34.0004053
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 8,
+        "city": "Rabat",
+        "district": "Yacoub El Mansour",
+        "nearby_street": "Avenue Al Kifah",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/way/744600047",
+        "name": "Taxis Kamra",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "bbox_center",
+        "osm_edit_date": "2022-01-10"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8727621,
+          33.990605
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 9,
+        "city": "Rabat",
+        "district": "Yacoub El Mansour",
+        "nearby_street": "Avenue Hassan II",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/node/8468091121",
+        "name": "taxis blancs",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "node",
+        "osm_edit_date": "2021-02-28"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8685164,
+          33.9882902
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 10,
+        "city": "Rabat",
+        "district": "Agdal-Riyad",
+        "nearby_street": "Avenue Ibn Rochd",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/node/1824603937",
+        "name": "",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "node",
+        "osm_edit_date": "2012-07-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8537551,
+          33.987393
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 11,
+        "city": "Rabat",
+        "district": "Agdal-Riyad",
+        "nearby_street": "Avenue Ibn Rochd",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/way/845666997",
+        "name": "station des grands taxis",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "grand_or_shared",
+        "point_source": "bbox_center",
+        "osm_edit_date": "2024-04-29"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8531512,
+          33.9871995
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 12,
+        "city": "Rabat",
+        "district": "Souissi",
+        "nearby_street": "Rue Bettouga",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/node/1824603869",
+        "name": "",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "node",
+        "osm_edit_date": "2012-07-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.849587,
+          33.9833808
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 13,
+        "city": "Rabat",
+        "district": "Yacoub El Mansour",
+        "nearby_street": "Avenue Hassan II",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/way/1191600210",
+        "name": "Taxis",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "bbox_center",
+        "osm_edit_date": "2025-10-29"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8827162,
+          33.9685279
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 14,
+        "city": "Salé",
+        "district": "Tabriquet",
+        "nearby_street": "Avenue Mohamed V",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/node/3586516919",
+        "name": "",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "node",
+        "osm_edit_date": "2015-06-10"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.7820513,
+          34.0618673
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 15,
+        "city": "Salé",
+        "district": "Tabriquet",
+        "nearby_street": "Avenue Boukraa",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/node/3784849374",
+        "name": "station de petit taxi château",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "petit",
+        "point_source": "node",
+        "osm_edit_date": "2015-10-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.7844233,
+          34.0475278
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 16,
+        "city": "Salé",
+        "district": "Tabriquet",
+        "nearby_street": "Avenue Sidi Mohammed",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/node/10276483025",
+        "name": "",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "node",
+        "osm_edit_date": "2022-12-20"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8156715,
+          34.0387851
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 17,
+        "city": "Salé",
+        "district": "Tabriquet",
+        "nearby_street": "Avenue Lalla Asmaa",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/node/8744658300",
+        "name": "موقف الطاكسيات الكبيرة",
+        "name_ar": "",
+        "name_fr": "Grands taxis",
+        "name_hint": "grand_or_shared",
+        "point_source": "node",
+        "osm_edit_date": "2021-05-19"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8058926,
+          34.0355969
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 18,
+        "city": "Salé",
+        "district": "Layayda",
+        "nearby_street": "",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/way/1275293759",
+        "name": "Grand Taxi",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "grand_or_shared",
+        "point_source": "bbox_center",
+        "osm_edit_date": "2024-09-14"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.7475251,
+          34.0354763
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 19,
+        "city": "Salé",
+        "district": "Tabriquet",
+        "nearby_street": "Avenue Hassan II",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/node/8744658301",
+        "name": "موقف الطاكسيات الكبيرة - تالوين",
+        "name_ar": "",
+        "name_fr": "Grands Taxis",
+        "name_hint": "grand_or_shared",
+        "point_source": "node",
+        "osm_edit_date": "2021-05-22"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.8065331,
+          34.0350804
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 20,
+        "city": "Salé",
+        "district": "Hssaine",
+        "nearby_street": "Avenue Prince Sidi Mohammed Abdellah",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/way/250326021",
+        "name": "",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "bbox_center",
+        "osm_edit_date": "2013-12-06"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.767927,
+          34.0249216
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 21,
+        "city": "Salé",
+        "district": "Hssaine",
+        "nearby_street": "Avenue Moulay Abdellah",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/way/1168356985",
+        "name": "محطة سيارات الأجرة لدوار جبالة",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "unknown",
+        "point_source": "bbox_center",
+        "osm_edit_date": "2023-05-03"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.7685886,
+          34.0165728
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 22,
+        "city": "Salé",
+        "district": "Hssaine",
+        "nearby_street": "Avenue Mohamed V",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/way/1559286043",
+        "name": "Gare Grand Taxi",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "grand_or_shared",
+        "point_source": "bbox_center",
+        "osm_edit_date": "2026-09-16"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.7388441,
+          33.9931627
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 23,
+        "city": "Témara",
+        "district": "",
+        "nearby_street": "Boulevard Moulay Ali Cherif",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/way/1248306544",
+        "name": "Station Grands Taxis Massira 1",
+        "name_ar": "محطة طاكسي كبير مسيرة 1",
+        "name_fr": "",
+        "name_hint": "grand_or_shared",
+        "point_source": "bbox_center",
+        "osm_edit_date": "2024-02-09"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.9018188,
+          33.9295654
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 24,
+        "city": "Témara",
+        "district": "",
+        "nearby_street": "Boulevard Moulay Ali Cherif",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/way/1248307363",
+        "name": "Station petits taxi Massira 1",
+        "name_ar": "محطة طاكسي صغير مسيرة 1",
+        "name_fr": "",
+        "name_hint": "petit",
+        "point_source": "bbox_center",
+        "osm_edit_date": "2024-02-09"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.9013778,
+          33.9293998
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 25,
+        "city": "Témara",
+        "district": "",
+        "nearby_street": "Avenue Hassan II",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/way/583814102",
+        "name": "Petit Taxi Temara",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "petit",
+        "point_source": "bbox_center",
+        "osm_edit_date": "2022-03-27"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.9177826,
+          33.9251767
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "number": 26,
+        "city": "Témara",
+        "district": "",
+        "nearby_street": "Avenue Hassan II",
+        "verification": "unverified",
+        "osm_url": "https://www.openstreetmap.org/way/583814101",
+        "name": "Grandes Taxis de Temara",
+        "name_ar": "",
+        "name_fr": "",
+        "name_hint": "grand_or_shared",
+        "point_source": "bbox_center",
+        "osm_edit_date": "2022-03-27"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.9177031,
+          33.9246482
+        ]
+      }
+    }
+  ]
+}
