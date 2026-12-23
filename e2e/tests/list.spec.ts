@@ -5,11 +5,13 @@
 import type { Page } from "@playwright/test";
 import {
   boxOf,
+  card,
   EDGES,
   namesOnMap,
   pin,
   pins,
   pinsInView,
+  rowButton,
   rows,
   stationMap,
 } from "../src/station-map.ts";
@@ -102,20 +104,49 @@ test("a station without a name is told apart from its neighbour by its street", 
   );
 });
 
-test("the list does not wait for the map's code", async ({ page }) => {
+/** Keeps the map's code from arriving until the function it returns is called. */
+async function holdMapCode(page: Page) {
   const held: (() => void)[] = [];
   await page.route(/\/maplibre-[^/]*\.js$/, async (route) => {
     await new Promise<void>((resolve) => held.push(resolve));
     await route.continue();
   });
+  return () => {
+    expect(held).toHaveLength(1);
+    for (const release of held) release();
+  };
+}
+
+test("the list does not wait for the map's code", async ({ page }) => {
+  const release = await holdMapCode(page);
   await page.goto("/");
   await expect(rows(page)).toHaveCount(26);
-  expect(held).toHaveLength(1);
   await expect(pins(page)).toHaveCount(0);
 
-  for (const release of held) release();
+  release();
   await expect(pins(page)).toHaveCount(26);
   await expectListToMatchMap(page);
+});
+
+test("an area button pressed before the map's code has loaded decides where it opens", async ({
+  page,
+}) => {
+  const release = await holdMapCode(page);
+  await page.goto("/");
+  await expect(rows(page)).toHaveCount(26);
+  await press(page, "Salé");
+  await press(page, "Témara");
+  // A station opened meanwhile doesn't take the map elsewhere either.
+  await rowButton(page, "Taxis Kamra").click();
+  await expect(card(page, "Taxis Kamra")).toBeVisible();
+
+  release();
+  await expect(pins(page)).toHaveCount(26);
+  await expect(rows(page)).toHaveCount(4);
+  for (const name of EDGES["Témara"]) await expect(pin(page, name)).toBeInViewport({ ratio: 1 });
+  await expect(card(page, "Taxis Kamra")).toBeVisible();
+  // The address says where it opened.
+  await expect(page).toHaveURL(/lat=33\.92\d+&lng=-6\.9\d+&z=[\d.]+&station=way%2F744600047$/);
 });
 
 test("the list has every station when the browser can't draw a map", async ({ page }) => {
@@ -126,6 +157,33 @@ test("the list has every station when the browser can't draw a map", async ({ pa
   await expect(page.getByRole("status")).toHaveText("This browser can’t show the map.");
   await expect(page.getByRole("list", { name: "26 stations", exact: true })).toBeVisible();
   await expect(rows(page)).toHaveCount(26);
+});
+
+test.describe("on a short phone", () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+
+  test("an area button comes as close as the map allows, clear of the zoom buttons", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(pins(page)).toHaveCount(26);
+    // Its 13, and none of Salé or Témara.
+    await expect(rows(page)).toHaveCount(13);
+    const zoomOut = await boxOf(page.getByRole("button", { name: "Zoom out" }));
+    const map = await boxOf(stationMap(page));
+    for (const [area, names] of [
+      ...Object.entries(EDGES),
+      ["All", Object.values(EDGES).flat()] as const,
+    ]) {
+      await page.getByRole("button", { name: area, exact: true }).tap();
+      for (const name of names) {
+        const { x, y, height } = await boxOf(pin(page, name));
+        expect(x).toBeGreaterThan(zoomOut.x + zoomOut.width);
+        expect(y).toBeGreaterThan(map.y + 5);
+        expect(y + height).toBeLessThan(map.y + map.height - 20);
+      }
+    }
+  });
 });
 
 for (const viewport of [
