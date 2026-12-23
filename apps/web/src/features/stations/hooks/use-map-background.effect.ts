@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { env } from "../../../env.ts";
-import type { MapBackground, MapHandle } from "../../../lib/map.ts";
+import type { MapBackground } from "../../../lib/draw-background.ts";
+import type { MapHandle } from "../../../lib/map.ts";
 import { useColorScheme } from "../../theme/index.ts";
 
 const BACKGROUNDS: Record<ReturnType<typeof useColorScheme>, MapBackground> = {

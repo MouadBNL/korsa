@@ -20,10 +20,20 @@ export const EDGES = {
   ],
 };
 
-export const stationMap = (page: Page) => page.getByRole("region", { name: "Station map" });
+export const stationMap = (page: Page) =>
+  page.getByRole("region", { name: /^(Station map|Carte des stations)$/ });
 export const pins = (page: Page) => stationMap(page).getByRole("button");
 export const pin = (page: Page, name: string) =>
   stationMap(page).getByRole("button", { name, exact: true });
+
+export const press = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true }).click();
+
+/** A browser that can't draw a map. For the next page load. */
+export const withoutWebGL = (page: Page) =>
+  page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
 
 /** The rows of the list, which holds the stations in view. */
 export const rows = (page: Page) =>
@@ -55,16 +65,35 @@ async function overlap(first: Locator, second: Locator): Promise<boolean> {
   return Math.abs(a.x - b.x) < a.width && Math.abs(a.y - b.y) < a.height;
 }
 
-/** How many of the pins are inside the map, not hidden past its edge. */
+type Rectangle = Awaited<ReturnType<typeof boxOf>>;
+
+const touch = (a: Rectangle, b: Rectangle): boolean =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+const messageOver = (page: Page) => boxOf(page.getByRole("status"));
+
+/** The names of the pins that a message over the map hides, all or part of them. */
+export async function pinsCovered(page: Page): Promise<string[]> {
+  const message = await messageOver(page);
+  const names: string[] = [];
+  for (const each of await pins(page).all()) {
+    if (touch(await boxOf(each), message))
+      names.push((await each.getAttribute("aria-label")) ?? "");
+  }
+  return names;
+}
+
+/** How many of the pins are inside the map, in sight: neither past its edge nor under a message. */
 export async function pinsInView(page: Page): Promise<number> {
-  const map = await boxOf(stationMap(page));
+  const [map, message] = [await boxOf(stationMap(page)), await messageOver(page)];
   const boxes = await Promise.all((await pins(page).all()).map(boxOf));
   return boxes.filter(
     (box) =>
       box.x >= map.x &&
       box.y >= map.y &&
       box.x + box.width <= map.x + map.width &&
-      box.y + box.height <= map.y + map.height,
+      box.y + box.height <= map.y + map.height &&
+      !touch(box, message),
   ).length;
 }
 
@@ -83,4 +112,20 @@ export async function namesOnMap(page: Page): Promise<string[]> {
     names.push((await each.getAttribute("aria-label")) ?? "");
   }
   return names;
+}
+
+/** The file with MapLibre, which loads apart from the rest. */
+export const MAP_CODE = /\/maplibre-[^/]*\.js$/;
+
+/** Keeps the map's code from arriving until the function it returns is called. */
+export async function holdMapCode(page: Page) {
+  const held: (() => void)[] = [];
+  await page.route(MAP_CODE, async (route) => {
+    await new Promise<void>((resolve) => held.push(resolve));
+    await route.continue();
+  });
+  return () => {
+    expect(held).toHaveLength(1);
+    for (const release of held) release();
+  };
 }

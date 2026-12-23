@@ -4,18 +4,13 @@
  *
  * Pins and movement never wait for the background, so they work when it cannot load.
  */
-import { fromThrowable, type Result } from "@korsa/result";
+import { fromThrowable, ok, type Result } from "@korsa/result";
 import { Map as MapLibreMap, Marker, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
-import * as z from "zod";
+import { drawBackground, type MapBackground } from "./draw-background.ts";
 import type { Box, MapPosition, Position } from "./geo.ts";
-import {
-  backgroundAfter,
-  REQUESTED_BACKGROUND,
-  type BackgroundEvent,
-  type BackgroundStatus,
-} from "./map-background.ts";
+import { REQUESTED_BACKGROUND, type BackgroundStatus } from "./map-background.ts";
 import { roomAround } from "./map-room.ts";
 import "./map.css";
 
@@ -28,13 +23,6 @@ export type MapView = {
   /** Where the last movement ended. A new size changes what is visible, not this. */
   readonly position: MapPosition;
   readonly background: BackgroundStatus;
-};
-
-export type MapBackground = {
-  /** Address of a MapLibre style. */
-  readonly style: string;
-  /** Lightens street and place names: the dark style draws them too dim to read. */
-  readonly lightenLabels: boolean;
 };
 
 export type MapHandle = {
@@ -67,17 +55,10 @@ export type MapOptions = {
 };
 
 /** The browser cannot draw the map: no WebGL. */
-type MapUnavailable = { readonly type: "map_unavailable"; readonly cause: unknown };
+export type MapUnavailable = { readonly type: "map_unavailable"; readonly cause: unknown };
 
 /** Closer than this, one station alone would show none of the streets around it. */
 const MAX_FIT_ZOOM = 15;
-
-/** Readable on the dark style's near-black, where its own greys reach 2.4:1. */
-const LIGHT_LABEL = "#b4b4bb";
-/** Street and place names, in the OpenMapTiles data both styles draw. */
-const LABEL_LAYERS = new Set(["transportation_name", "place"]);
-
-const LoadedTile = z.object({ state: z.literal("loaded") });
 
 const corners = (box: Box): [[number, number], [number, number]] => [
   [box.west, box.south],
@@ -105,13 +86,6 @@ function positionOf(map: MapLibreMap): MapPosition {
   return { center: { lng, lat }, zoom: map.getZoom() };
 }
 
-function lightenLabels(map: MapLibreMap): void {
-  for (const layer of map.getStyle().layers) {
-    if (layer.type !== "symbol" || !LABEL_LAYERS.has(layer["source-layer"] ?? "")) continue;
-    map.setPaintProperty(layer.id, "text-color", LIGHT_LABEL);
-  }
-}
-
 export function createMap(options: MapOptions): Result<MapHandle, MapUnavailable> {
   const initial = options.initial();
   const started = fromThrowable(
@@ -134,7 +108,7 @@ export function createMap(options: MapOptions): Result<MapHandle, MapUnavailable
       }),
     (cause): MapUnavailable => ({ type: "map_unavailable", cause }),
   );
-  return started.ok ? { ok: true, value: handleOf(started.value) } : started;
+  return started.ok ? ok(handleOf(started.value)) : started;
 }
 
 function handleOf(map: MapLibreMap): MapHandle {
@@ -142,13 +116,11 @@ function handleOf(map: MapLibreMap): MapHandle {
   map.keyboard.disableRotation();
 
   const listeners = new Set<() => void>();
-  let background = REQUESTED_BACKGROUND;
-  let current: MapBackground | null = null;
   // MapLibre announces movements, not where it starts.
   let view: MapView = {
     bounds: boundsOf(map),
     position: positionOf(map),
-    background: background.status,
+    background: REQUESTED_BACKGROUND.status,
   };
   // Whether the next end of a movement is only a new size settling, not somebody moving the map.
   let isResizing = false;
@@ -157,18 +129,42 @@ function handleOf(map: MapLibreMap): MapHandle {
     view = { ...view, ...change };
     for (const listener of listeners) listener();
   };
-  const onBackground = (event: BackgroundEvent): void => {
-    background = backgroundAfter(background, event);
-    if (background.status !== view.background) update({ background: background.status });
+  const background = drawBackground(map, (status) => update({ background: status }));
+
+  // The area the map is gliding to, and whether it changed size on the way.
+  let goal: Box | null = null;
+  let hasResized = false;
+  /** Goes somewhere else instead: the movement this ends has no goal to reach any more. */
+  const move = (go: (options: { readonly animate: boolean }) => void): void => {
+    goal = null;
+    hasResized = false;
+    go({ animate: !background.isLost() });
+  };
+  const show = (box: Box): void => {
+    move((options) => map.fitBounds(corners(box), { ...fitIn(map.getContainer()), ...options }));
+    if (map.isMoving()) goal = box;
   };
 
-  map.on("moveend", () => {
-    if (!isResizing) update({ bounds: boundsOf(map), position: positionOf(map) });
+  map.on("moveend", ({ originalEvent }) => {
+    const missed = hasResized && originalEvent === undefined ? goal : null;
+    goal = null;
+    hasResized = false;
+    // It aimed at the size it had when it left.
+    if (missed !== null) {
+      show(missed);
+      return;
+    }
+    if (!isResizing) {
+      update({ bounds: boundsOf(map), position: positionOf(map) });
+      background.askAgainAfterMove();
+    }
     isResizing = false;
   });
   map.on("resize", () => {
     // A map at rest announces a movement right after this. One that moves goes on moving.
-    if (!map.isMoving()) {
+    if (map.isMoving()) {
+      hasResized = true;
+    } else {
       // A large map may not fit so far out, and has zoomed in. Back at a size that does, it returns.
       isResizing = true;
       map.jumpTo(view.position);
@@ -176,15 +172,12 @@ function handleOf(map: MapLibreMap): MapHandle {
     }
     update({ bounds: boundsOf(map) });
   });
-  map.on("error", () => onBackground("failed"));
-  map.on("idle", () => onBackground("settled"));
-  map.on("style.load", () => {
-    onBackground("styleLoaded");
-    if (current?.lightenLabels === true) lightenLabels(map);
+  // Comes after the background's own listener, so `show` jumps.
+  map.on("webglcontextlost", () => {
+    if (goal === null) map.stop();
+    else show(goal);
   });
-  map.on("sourcedata", (event) => {
-    if (LoadedTile.safeParse(event.tile).success) onBackground("tileLoaded");
-  });
+  globalThis.addEventListener("online", background.askAgain);
 
   return {
     getView: () => view,
@@ -192,23 +185,20 @@ function handleOf(map: MapLibreMap): MapHandle {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    show: (box) => map.fitBounds(corners(box), fitIn(map.getContainer())),
+    show,
     getPosition: () => (map.isMoving() ? positionOf(map) : view.position),
-    lookAt: ({ center, zoom }) => map.jumpTo({ center, zoom }),
-    zoomIn: () => map.zoomIn(),
-    zoomOut: () => map.zoomOut(),
-    setBackground: (next) => {
-      if (next.style === current?.style) return;
-      current = next;
-      onBackground("requested");
-      // Without `diff`, `style.load` fires for every background, not only the first.
-      map.setStyle(next.style, { diff: false });
-    },
+    lookAt: ({ center, zoom }) => move(() => map.jumpTo({ center, zoom })),
+    zoomIn: () => move((options) => map.zoomIn(options)),
+    zoomOut: () => move((options) => map.zoomOut(options)),
+    setBackground: background.set,
     setLabel: (label) => map.getCanvas().setAttribute("aria-label", label),
     addMarker: (element, { lng, lat }) => {
       const marker = new Marker({ element }).setLngLat([lng, lat]).addTo(map);
       return () => marker.remove();
     },
-    remove: () => map.remove(),
+    remove: () => {
+      globalThis.removeEventListener("online", background.askAgain);
+      map.remove();
+    },
   };
 }
