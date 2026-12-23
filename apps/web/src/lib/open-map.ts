@@ -1,16 +1,20 @@
-import { fromPromise } from "@korsa/result";
-import type { MapHandle, MapOptions } from "./map.ts";
+import { fromPromise, type Result } from "@korsa/result";
+import type { MapHandle, MapOptions, MapUnavailable } from "./map.ts";
 
-const codeUnavailable = () => ({ type: "map_code_unavailable" as const });
+/** The map's code did not download. */
+type MapCodeUnavailable = { readonly type: "map_code_unavailable" };
+
+export type MapFailure = MapCodeUnavailable | MapUnavailable;
+
+const codeUnavailable = (): MapCodeUnavailable => ({ type: "map_code_unavailable" });
 
 /**
- * Loads the map's code, then draws a map and hands it to `onOpen`: "unavailable" when the code
- * can't load or the browser can't draw. Returns how to close it, at any time: a map closed before
+ * Loads the map's code, then draws a map and hands it to `onOpen`, or why there is none. Returns how to close it, at any time: a map closed before
  * it opened never opens.
  */
 export function openMap(
   options: MapOptions,
-  onOpen: (map: MapHandle | "unavailable") => void,
+  onOpen: (map: Result<MapHandle, MapFailure>) => void,
 ): () => void {
   let opened: MapHandle | null = null;
   let closed = false;
@@ -20,7 +24,7 @@ export function openMap(
     if (closed) return;
     const map = code.ok ? code.value.createMap(options) : code;
     if (map.ok) opened = map.value;
-    onOpen(map.ok ? map.value : "unavailable");
+    onOpen(map);
   };
   void open();
 

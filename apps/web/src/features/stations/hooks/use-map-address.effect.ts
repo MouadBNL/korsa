@@ -1,7 +1,8 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { MapHandle } from "../../../lib/map.ts";
-import { moveLink, readLink } from "../model/link.ts";
+import { isTravel, readLink } from "../model/link.ts";
+import { readAddress, writePosition } from "./address.ts";
 
 /**
  * Keeps the position in the address the one on the map. The map writes it when a movement ends,
@@ -13,22 +14,15 @@ export function useMapAddress(map: MapHandle | null): void {
   useEffect(() => {
     if (map === null) return undefined;
     const { history } = router;
-    // Straight from the history: what the components read is a moment behind.
-    const read = () => router.parseLocation(history.location);
 
     const write = (): void => {
-      const { pathname, search } = read();
-      // The rider is leaving, and this address is another page's.
-      if (pathname !== "/") return;
-      const moved = moveLink(search, map.getView().position);
-      if (moved === null) return;
-      void router.navigate({ to: "/", search: moved, replace: true, resetScroll: false });
+      // The rider may be leaving, and then this address is another page's.
+      if (readAddress(router).pathname === "/") writePosition(router, map.getView().position);
     };
 
     const follow: Parameters<typeof history.subscribe>[0] = ({ action }) => {
-      if (action.type === "PUSH" || action.type === "REPLACE") return;
-      const { pathname, search } = read();
-      if (pathname !== "/") return;
+      const { pathname, search } = readAddress(router);
+      if (!isTravel(action.type) || pathname !== "/") return;
       const { position } = readLink(search);
       if (position !== null) map.lookAt(position);
       // Left before the map had opened: it has no position yet.

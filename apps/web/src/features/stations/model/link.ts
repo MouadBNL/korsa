@@ -72,3 +72,6 @@ export function startOf(
   const linked = stations.find((station) => station.id === stationId);
   return linked === undefined ? boxOfArea(stations, "rabat") : boxAround([linked.position]);
 }
+
+/** Whether a change of the history is the rider going back or forward, not Korsa adding a step. */
+export const isTravel = (change: string): boolean => change !== "PUSH" && change !== "REPLACE";

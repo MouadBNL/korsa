@@ -105,9 +105,12 @@ export function boxOfArea(stations: readonly Station[], area: Area): Box {
 }
 
 /** The stations inside the visible area, whatever their city. All of them without a map. */
-export function stationsInView(stations: readonly Station[], area: Box | null): readonly Station[] {
-  if (area === null) return stations;
-  return stations.filter((station) => contains(area, station.position));
+export function stationsInView(
+  stations: readonly Station[],
+  bounds: Box | null,
+): readonly Station[] {
+  if (bounds === null) return stations;
+  return stations.filter((station) => contains(bounds, station.position));
 }
 
 /** What to call a station. The two unnamed types are keys of `stations` in `src/messages`. */
