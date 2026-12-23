@@ -190,18 +190,22 @@ unshipped migration.
 
 1. **Folders.** Create `apps/web/src/features/<name>/` with `api/`, `model/`, `hooks/`,
    `components/` and `index.ts` (what routes and other features use).
-2. **Failure types and words** in `model/<name>.ts`: name the procedures, word every failure in a
-   `Record` (copy `features/system/model/health.ts`). Validation is a pure function over the
+2. **Failure types and messages** in `model/<name>.ts`: name the procedures, pick the message of
+   every failure in a `Record` (copy `features/system/model/health.ts`). Validation is a pure function over the
    contract's input schema (`docs/react.md`, "Forms"). `model/` may import `zod`, `@korsa/contracts`,
    `@korsa/result` and types from `lib/`, nothing else.
 
    ```ts
    export type ListFailure = ApiFailure<"notes.list">;
    export type CreateFailure = ApiFailure<"notes.create">;
-   const CONFLICT: Record<Extract<CreateFailure, { type: "conflict" }>["reason"], string> = {
-     title_taken: "Another note has this title. Choose a different one.",
+   type CreateMessage = "titleTaken" | "unreachable" | "notUnderstood";
+   const CONFLICT: Record<Extract<CreateFailure, { type: "conflict" }>["reason"], CreateMessage> = {
+     title_taken: "titleTaken",
    };
    ```
+
+   The words go in a `<name>` group of `apps/web/src/messages/en.ts` and `fr.ts`, like every other
+   text of the feature (`docs/react.md`, "Interface text"): no sentence in `model/`.
 
    Verify: `vp -C apps/web test --project unit` with `model/<name>.test.ts` next to it.
 
@@ -226,7 +230,8 @@ unshipped migration.
    the model, calls `api/`, maps a failure to form state with the model, and on success
    invalidates the query (`queryClient.invalidateQueries({ queryKey: notesQuery.queryKey })`).
 5. **Components** in `components/<name>.tsx`, one exported component per file: `useQuery(...)`
-   with pending (`Skeleton`), error (the model's sentence) and data branches; the form with
+   with pending (`Skeleton`), error (the model's message) and data branches; every
+   text through `useTranslations("<name>")`; layout with start and end, not left and right; the form with
    labels tied to inputs by `htmlFor`/`id` (`useId()`), errors under their field, a request
    failure in a `role="alert"` above the submit button. If `@korsa/ui` lacks a primitive, add it
    with the next recipe.

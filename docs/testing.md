@@ -30,7 +30,7 @@ condition (narrow with `assert(row !== undefined)` instead), no snapshots, no te
 | Web lib                    | `apps/web/src/lib/api-failure.test.ts`                           | The failure type computed from the contract, and `failureOf` on what the client can reject with.                                        |
 | Web component / hook       | `apps/web/src/features/system/components/system-status.test.tsx` | happy-dom + Testing Library (the `dom` project), `renderWithApp`, `fetch` stubbed with `rpcOutput` / `rpcError`. See "Frontend tests".  |
 | Design-system primitive    | `packages/ui/src/button.test.tsx`                                | happy-dom + Testing Library + user-event. Test behaviour the component adds (keyboard, ARIA, states), not markup.                       |
-| Journey (browser)          | `e2e/tests/health.spec.ts`                                       | Playwright on a production build and the real API. See "End-to-end".                                                                    |
+| Journey (browser)          | `e2e/tests/health.spec.ts`, `language.spec.ts`                   | Playwright on a production build and the real API. See "End-to-end".                                                                    |
 
 Tests that touch the database get it from `createTestDb()` (directly or through `createTestApp()`).
 Each worker boots one in-memory PGlite, from a migrated snapshot cached in the OS temp dir (rebuilt
