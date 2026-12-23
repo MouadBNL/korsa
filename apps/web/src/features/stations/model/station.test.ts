@@ -1,5 +1,11 @@
 import { assert, describe, expect, it } from "vite-plus/test";
-import { parseStations, stationLabel, stationsInView } from "./station.ts";
+import {
+  coordinatesOf,
+  otherNames,
+  parseStations,
+  stationLabel,
+  stationsInView,
+} from "./station.ts";
 
 /** Two records as the pilot file has them: a named area and an unnamed point. */
 const NAMED = {
@@ -146,5 +152,37 @@ describe("stationLabel", () => {
 
   it("only says a station has no name when the source has no street either", () => {
     expect(stationLabel(unnamed)).toEqual({ type: "unnamed" });
+  });
+});
+
+describe("otherNames", () => {
+  const { named, unnamed } = readFixtures();
+
+  it("is the French label of a station whose main name is Arabic", () => {
+    expect(otherNames(named)).toEqual([{ language: "fr", name: "Grands Taxis" }]);
+  });
+
+  it("is the Arabic label of a station whose main name is French", () => {
+    const massira = {
+      ...named,
+      name: "Station Grands Taxis Massira 1",
+      nameAr: "محطة طاكسي كبير مسيرة 1",
+      nameFr: null,
+    };
+    expect(otherNames(massira)).toEqual([{ language: "ar", name: "محطة طاكسي كبير مسيرة 1" }]);
+  });
+
+  it("leaves out a label that repeats the main name", () => {
+    expect(otherNames({ ...named, name: "Grands Taxis" })).toEqual([]);
+  });
+
+  it("is empty when the source has no label", () => {
+    expect(otherNames(unnamed)).toEqual([]);
+  });
+});
+
+describe("coordinatesOf", () => {
+  it("puts the latitude first, to the metre, as map apps read them", () => {
+    expect(coordinatesOf({ lng: -6.8330001, lat: 34.0233195 })).toBe("34.02332, -6.83300");
   });
 });

@@ -123,3 +123,19 @@ export function stationLabel({ name, nearbyStreet }: Station): StationLabel {
     ? { type: "unnamed" }
     : { type: "unnamedNear", street: nearbyStreet };
 }
+
+/** A label in one language. The key is also the `lang` of the text. */
+type OtherName = { readonly language: "ar" | "fr"; readonly name: string };
+
+/** The Arabic and French labels that say something else than the main name. */
+export function otherNames({ name, nameAr, nameFr }: Station): readonly OtherName[] {
+  const names: OtherName[] = [];
+  if (nameAr !== null && nameAr !== name) names.push({ language: "ar", name: nameAr });
+  if (nameFr !== null && nameFr !== name) names.push({ language: "fr", name: nameFr });
+  return names;
+}
+
+/** Latitude then longitude, to about a metre: the order and the dots map apps expect when pasted. */
+export function coordinatesOf({ lng, lat }: Position): string {
+  return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
