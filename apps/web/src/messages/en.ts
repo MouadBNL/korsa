@@ -23,6 +23,14 @@ export const en = {
       backgroundMissing: "The map background can’t load.",
       unavailable: "This browser can’t show the map.",
     },
+    list: {
+      /** The heading of the list. `all` is for when there is no map to be in view of. */
+      inView:
+        "{count, plural, =0 {No station in view} one {# station in view} other {# stations in view}}",
+      all: "{count, plural, one {# station} other {# stations}}",
+      unknownType: "Unknown taxi type",
+      empty: "Zoom out or move the map to find one.",
+    },
     taxiType: {
       title: "Taxi type, guessed from the name",
       grand: "Grand taxi",

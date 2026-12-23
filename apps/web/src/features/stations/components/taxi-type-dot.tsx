@@ -7,7 +7,7 @@ const LOOK: Record<TaxiType, string> = {
   unknown: "border-4 border-taxi-unknown bg-surface",
 };
 
-/** The colour of a taxi type, on a pin and in the legend. Decorative: the words are next to it. */
+/** The colour of a taxi type, on a pin, in the list and in the legend. Decorative: the words are next to it. */
 export function TaxiTypeDot({ type }: { type: TaxiType }) {
-  return <span aria-hidden className={`block size-5 rounded-full ${LOOK[type]}`} />;
+  return <span aria-hidden className={`block size-5 shrink-0 rounded-full ${LOOK[type]}`} />;
 }

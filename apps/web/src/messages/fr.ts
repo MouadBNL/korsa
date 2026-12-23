@@ -21,6 +21,13 @@ export const fr: typeof en = {
       backgroundMissing: "Le fond de carte ne se charge pas.",
       unavailable: "Ce navigateur ne peut pas afficher la carte.",
     },
+    list: {
+      inView:
+        "{count, plural, =0 {Aucune station visible} one {# station visible} other {# stations visibles}}",
+      all: "{count, plural, one {# station} other {# stations}}",
+      unknownType: "Type de taxi inconnu",
+      empty: "Dézoomez ou déplacez la carte pour en trouver une.",
+    },
     taxiType: {
       title: "Type de taxi, deviné d’après le nom",
       grand: "Grand taxi",
