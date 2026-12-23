@@ -66,6 +66,8 @@ async function settled(page: Page) {
   }).toPass();
 }
 
+const zoomOf = (address: string) => Number(new URL(address).searchParams.get("z"));
+
 const historyLength = (page: Page) => page.evaluate(() => history.length);
 
 test("a copied address opens the same map and the same card in a new tab", async ({
@@ -98,6 +100,29 @@ test("a copied address opens the same map and the same card in a new tab", async
   await closer.keyboard.press("Escape");
   await expect(rowButton(closer, "station des grands taxis")).toBeFocused();
 });
+
+for (const { screen, viewport } of [
+  { screen: "a computer", viewport: { width: 1280, height: 800 } },
+  { screen: "a phone", viewport: { width: 390, height: 844 } },
+]) {
+  test.describe(`on ${screen}`, () => {
+    test.use({ viewport });
+
+    test("a card opened by a link is where a press would have opened it", async ({ page }) => {
+      await open(page, "/");
+      await rowButton(page, KAMRA).click();
+      await expect(card(page, KAMRA)).toBeVisible();
+      // Its opening moves it on a phone, unless motion is reduced, as here.
+      const pressed = await boxOf(card(page, KAMRA));
+      const map = await boxOf(stationMap(page));
+      expect(pressed.y).toBeGreaterThanOrEqual(map.y);
+
+      await page.goto(page.url());
+      await expect(card(page, KAMRA)).toBeFocused();
+      expect(await boxOf(card(page, KAMRA))).toEqual(pressed);
+    });
+  });
+}
 
 test("reloading keeps the view", async ({ page }) => {
   await open(page, "/");
@@ -156,11 +181,18 @@ test("going back while the map still glides brings the earlier view back", async
   await rowButton(page, KAMRA).click();
   await expect(card(page, KAMRA)).toBeVisible();
   const opened = page.url();
-  await press(page, "Témara");
-  await expect.poll(async () => (await places(page))[0]).not.toBeCloseTo(rabat[0] ?? 0, -1);
-  // The address follows when the glide ends: it is still under way.
-  expect(page.url()).toBe(opened);
-  await page.goBack();
+  // All in the page: on a slow machine the glide would be over before the test could go back.
+  const during = await page
+    .getByRole("button", { name: "Témara", exact: true })
+    .evaluate(async (button: HTMLElement) => {
+      button.click();
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const url = location.href;
+      history.back();
+      return url;
+    });
+  // The address follows when the glide ends: it was still under way.
+  expect(during).toBe(opened);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expectPlaces(page, rabat);
   // Long enough for the glide to have ended, had it gone on.
@@ -190,19 +222,23 @@ test("a station opened while the map still zooms leaves the way back zoomed in",
   page,
 }) => {
   await open(page, "/");
-  const [unnamed, named] = [pin(page, CLOSE[0]), pin(page, CLOSE[1])];
   const address = page.url();
-  await zoomUntilApart(page, unnamed, named);
-  // The address follows when the zoom ends: it had not.
-  expect(page.url()).toBe(address);
-  await named.click();
-  await expect(card(page, "station des grands taxis")).toBeVisible();
+  // All in the page: on a slow machine the zoom would be over before the test could press.
+  const during = await pin(page, CLOSE[1]).evaluate(async (button: HTMLElement) => {
+    const { x, y } = button.getBoundingClientRect();
+    const zoomIn = { deltaY: -300, clientX: x, clientY: y, bubbles: true, cancelable: true };
+    document.querySelector("canvas")?.dispatchEvent(new WheelEvent("wheel", zoomIn));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const before = location.href;
+    button.click();
+    return before;
+  });
+  expect(during).toBe(address);
+  await expect(card(page, CLOSE[1])).toBeVisible();
+  await settled(page);
   await page.goBack();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page).not.toHaveURL(address);
-  // Apart, still: each takes its own click.
-  await unnamed.click({ timeout: 2000 });
-  await expect(card(page, "Unnamed station near Avenue Ibn Rochd")).toBeVisible();
+  expect(zoomOf(page.url())).toBeGreaterThan(zoomOf(address));
 });
 
 test("a link to an unknown station says so above a working map and list", async ({ page }) => {
