@@ -30,7 +30,8 @@ const INSTEAD_OF_MAP = "top-3 mx-3 rounded-md border border-line-strong bg-surfa
 const LOOK: Record<MapProblem, string> = {
   notLoaded: INSTEAD_OF_MAP,
   unavailable: INSTEAD_OF_MAP,
-  backgroundMissing: "bottom-0 border-t border-line bg-surface py-0.5",
+  // Rounded: under a plain full-width box, Chromium leaves as much of the top of the map unpainted.
+  backgroundMissing: "bottom-0 rounded-t-md border-t border-line bg-surface py-0.5",
 };
 
 /** The stations as pins on a map, and a line when the map or its background can't show. */
