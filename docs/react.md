@@ -13,6 +13,7 @@ add when the product needs them. The step-by-step recipe for a feature is in
 apps/web/src/
   main.tsx              applies the theme and language, creates the QueryClient and router, renders
   router.tsx            createRouter: preloading, pending timings, providers
+  page-problem.tsx      in the place of a page that does not exist or did not load, for the router
   routes/               file routes: compose features, declare guards and loaders, nothing else
   features/<name>/
     index.ts            the feature's public API; other features and routes import only this
@@ -22,7 +23,7 @@ apps/web/src/
     api/                data access: query options, oRPC calls, localStorage
   messages/             the interface text: en.ts, and fr.ts typed from it ("Interface text")
   env.ts                the build's settings (import.meta.env), validated; nothing else reads them
-  lib/                  cross-feature plumbing: oRPC client (orpc.ts), the map (map.ts), failure types
+  lib/                  cross-feature plumbing: oRPC client (orpc.ts), the map ("The map"), failure types
                         (api-failure.ts), stored preferences, QueryClient, providers, adapters
   testing/              test helpers: renderWithApp, rpcOutput / rpcError
 packages/ui/src/        the design system: tokens (styles.css) and primitives on Base UI
@@ -32,7 +33,8 @@ Four features exist: `features/stations` (the map, the list and the card on the 
 health on `/system`: `api/`, `model/`, `components/` and their tests), `features/theme` (the light, dark or system preference) and
 `features/language` (English or French, the text provider and the switcher). The two preferences are
 external stores built with `lib/stored-preference.ts` and read with `useSyncExternalStore` in
-`hooks/`. Copy `features/system` for the first real one.
+`hooks/`. Copy `features/system` for one that reads the API, and
+`features/stations` for a screen with its state in the address.
 
 | Rule                                                                       | Enforced by                                                     |
 | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -190,7 +192,8 @@ and not data you can fetch. Subscribing to the keyboard, a WebSocket, a third-pa
 document title, a `ResizeObserver` you cannot replace with CSS. Put it in
 `features/<name>/hooks/use-<what>.effect.ts`, one hook per file, and call it from a component.
 `features/stations/hooks/` has the first ones: they
-hand the map its background, its label and its pins.
+open the map, hand it its background, its label and its pins, and keep the address and the map in
+step.
 
 Before writing one, check this table:
 
@@ -330,7 +333,9 @@ The client follows `docs/errors.md`: failures are values, typed from the contrac
 - The feature's `model/` picks the message of every failure, with a `Record` over the reason or type
   union (`features/system/model/health.ts`): a reason added in the contract does not compile until
   it has a message. The component words it (see "Interface text").
-- A loader or `beforeLoad` failure renders the route's `errorComponent`.
+- A loader or `beforeLoad` failure, a page whose code did not download and a defect while rendering
+  show `PageProblem` (`router.tsx`), unless the route has its own `errorComponent`. An address that
+  does not exist shows it too.
 - Redirects are control flow, not errors: decide with a pure function, then redirect. TanStack
   Router redirects by throwing, so the throw goes in a `lib/redirect.adapter.ts` when the first
   guard needs it.
@@ -365,8 +370,11 @@ Korsa speaks English and French (Arabic is planned), through
   pieces joined in JSX. Counts use ICU plurals: `"{count, plural, one {# note} other {# notes}}"`.
   The compiler does not check that you pass the arguments: look at the screen.
 - **Dates, times and numbers** go through `useFormatter()`, which follows the current language;
-  never `toLocaleString()`.
-- **Data is not interface text**: names from a source are shown as the source has them.
+  never `toLocaleString()`. The exception is a station's coordinates (`coordinatesOf`): always with
+  dots, the way map apps read them when pasted.
+- **Data is not interface text**: names from a source are shown as the source has them. Neither are
+  the names of the languages in the switcher (`language-switcher.tsx`): each is in its own words
+  whatever the current one, so there is nothing to translate.
 - `packages/ui` holds no text: it takes labels through props.
 - Mouad reviews new French text: list it in the handoff.
 
@@ -380,7 +388,9 @@ Korsa speaks English and French (Arabic is planned), through
   Tailwind's palette is switched off, and arbitrary values that hard-code a colour or a length
   (`w-[13px]`, `bg-[#fff]`, `style={{ color: "#fff" }}`) are rejected. If the design needs a value that does not exist, add a token. Read `styles.css`
   for the current list; it is the source of truth. The rule does not read `.css` files or numeric
-  inline styles: keep raw values out of those by hand.
+  inline styles: keep raw values out of those by hand. A colour that MapLibre paints with
+  (`LIGHT_LABEL` in `lib/draw-background.ts`) is the exception: it draws on a canvas, where CSS
+  variables do not reach, over a background that has colours of its own.
 - **Dark and light** come from `light-dark()` in each token, so components never write `dark:`.
   The theme follows the OS unless the user picks one (`<html data-theme>`, `features/theme`).
 - **Start and end, not left and right**, so layouts can mirror for Arabic: `ms-auto`, `pe-4`,
@@ -399,13 +409,16 @@ Korsa speaks English and French (Arabic is planned), through
 ## The map
 
 MapLibre sits behind `lib/map.ts`: a `MapHandle` with the few things we ask of a map, and a
-`MapView` (visible area, state of the background) read with `useSyncExternalStore`. Add to the
-handle what a screen needs next; no other file imports `maplibre-gl`.
+`MapView` (visible area, position, state of the background) read with `useSyncExternalStore`. Add to
+the handle what a screen needs next. No other file imports `maplibre-gl`, except
+`lib/draw-background.ts` for its types: the part of `lib/map.ts` that loads the background.
 
 - **It loads on its own.** Only `lib/open-map.ts` imports `lib/map.ts`, through `import()`, and only
   types come from it elsewhere. An ordinary import would put 1 MB in front of every screen.
 - **A pin is a `<button>`** rendered into a marker's element, so it is React like the rest. Style the
-  button, never the element: MapLibre writes its `transform` and `opacity`.
+  button, not the element: MapLibre writes its `transform` and `opacity`. The one exception is the
+  `z-index` that raises the selected pin: pins stack by element, so only there does it work
+  (`hooks/use-marker.effect.ts`).
 - **It needs some height.** `show()` keeps room around the pins (`lib/map-room.ts`: less on a low map),
   and MapLibre moves nothing when that does not fit. The index route has a minimum height for this:
   check a short screen (390 x 664, and 568 x 320) when you put something next to the map.
@@ -413,10 +426,16 @@ handle what a screen needs next; no other file imports `maplibre-gl`.
   and writes it, broken links included). A movement replaces the current step of the history when it
   ends; opening or closing a station adds one. The map goes where the address says only on Back and
   Forward (`hooks/use-map-address.effect.ts`): following every change makes the two chase each other.
-  Another size of the window is not a movement, and does not touch the address.
+  Another size of the window is not a movement, and does not touch the address. The map reads the
+  address when it opens, not before: its code takes a while, and the rider may have gone back.
 - **Navigate with `resetScroll: false`** from the map, or the router scrolls the page to the top.
 - **Never wait for the background.** Pins and movement work without it. `lib/map-background.ts`
-  decides when it counts as missing.
+  decides when it counts as missing: its style failed, or something failed and none of it is in view.
+  It is asked for again when the connection returns, and at most every 5 seconds when the map moves.
+  While the browser has taken the drawing away (a lost WebGL context), the map jumps instead of
+  gliding, and dragging it does nothing.
+- **Keep the bottom of the map free**: the credits are there, or the line that says the background is
+  missing. `lib/map-room.ts` keeps the pins of an area above it.
 - **MapLibre's CSS beats Tailwind** (it is in no layer): size the map's element with `h-full w-full`,
   never `absolute`, and put what covers the map next to that element, not in it. The map's box is
   `isolate`, so a raised pin stays under what covers the map.
@@ -451,8 +470,8 @@ as their container narrows.
 - **Navigation in a sidebar** becomes a modal drawer below `md`: focus moves into it and back to its
   button when it closes, the page behind is inert, Escape and the backdrop close it.
 - **Details of something on the page** (a station's card) are never modal: use `Drawer` from
-  `@korsa/ui`. It is a panel at the end side and, below `sm`, rises from the bottom. The page stays in
-  use, a click outside doesn't close it, Escape does. Say where the focus goes back to
+  `@korsa/ui`. It covers the list, never the map: from the bottom below `sm`, as a panel at the end side
+  above. From `xl` it opens next to the list, over the map. The page stays in use, a click outside doesn't close it, Escape does. Say where the focus goes back to
   (`returnFocus`): the button that opened it may be gone by then. `Drawer` floats over the element
   given as `room`, so opening it never resizes the map.
 

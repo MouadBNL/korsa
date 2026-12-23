@@ -124,10 +124,13 @@ so it runs next to `pnpm dev`. Failed journeys keep a trace and a screenshot in
 The journeys: `map.spec.ts` (the stations on the map), `list.spec.ts` (the list that follows it),
 `card.spec.ts` (a station's details, opened from either),
 `link.spec.ts` (the address: sharing it, reloading, Back and Forward),
+`background.spec.ts` (the map's background going missing and coming back, with the stand-in of
+`e2e/src/background.ts` for the service),
 `health.spec.ts` (`/system`: a healthy API, a picked theme kept across a reload) and
 `language.spec.ts`. `e2e/src/station-map.ts` finds the pins and the rows, and says which are in view. Import `test` and `expect` from
 `../src/test.ts`, not from `@playwright/test`: it blocks every request that leaves the app, so an
-outage of the map background cannot fail the suite. Add a journey for each flow a user performs end to end, in
+outage of the map background cannot fail the suite. It covers the test's own `context` and its pages:
+for another language or motion use `test.use()`, never `browser.newContext()`. Add a journey for each flow a user performs end to end, in
 `e2e/tests/<name>.spec.ts`. Journeys share one database and run in parallel: create what you
 change, with unique names (`crypto.randomUUID()` in the title), and assert on what you created,
 not on counts.

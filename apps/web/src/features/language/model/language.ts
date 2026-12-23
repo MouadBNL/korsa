@@ -9,7 +9,7 @@ const known = (code: string | undefined): Language | undefined =>
   LANGUAGES.find((language) => language === code);
 
 /**
- * The language to show: the one the user picked, else the first of the browser's languages we
+ * The language to show: the one the rider picked, else the first of the browser's languages we
  * have (`fr-MA` counts as French), else English.
  */
 export function chooseLanguage(
