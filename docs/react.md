@@ -28,7 +28,7 @@ apps/web/src/
 packages/ui/src/        the design system: tokens (styles.css) and primitives on Base UI
 ```
 
-Four features exist: `features/stations` (the map and the list on the index route), `features/system` (the API's
+Four features exist: `features/stations` (the map, the list and the card on the index route), `features/system` (the API's
 health on `/system`: `api/`, `model/`, `components/` and their tests), `features/theme` (the light, dark or system preference) and
 `features/language` (English or French, the text provider and the switcher). The two preferences are
 external stores built with `lib/stored-preference.ts` and read with `useSyncExternalStore` in
@@ -385,7 +385,7 @@ Korsa speaks English and French (Arabic is planned), through
   The theme follows the OS unless the user picks one (`<html data-theme>`, `features/theme`).
 - **Start and end, not left and right**, so layouts can mirror for Arabic: `ms-auto`, `pe-4`,
   `start-0`, `text-start`, `border-e`, not `ml-auto`, `pr-4`, `left-0`, `text-left`, `border-r`.
-- **Use the primitives** exported from `@korsa/ui` (`packages/ui/src/index.ts`: `Button`,
+- **Use the primitives** exported from `@korsa/ui` (`packages/ui/src/index.ts`: `Button`, `Drawer`,
   `RadioGroup`, `RadioCard`, `Skeleton`) instead of styling raw elements. Inside `packages/ui`,
   merge classes through the `tv()` recipe's `className` argument (or `cn` from
   `tailwind-variants`, tested with the tokens in `packages/ui/src/cn.test.ts`). It keeps
@@ -412,7 +412,8 @@ handle what a screen needs next; no other file imports `maplibre-gl`.
 - **Never wait for the background.** Pins and movement work without it. `lib/map-background.ts`
   decides when it counts as missing.
 - **MapLibre's CSS beats Tailwind** (it is in no layer): size the map's element with `h-full w-full`,
-  never `absolute`, and put what covers the map next to that element, not in it.
+  never `absolute`, and put what covers the map next to that element, not in it. The map's box is
+  `isolate`, so a raised pin stays under what covers the map.
 - **Its background is the only outside service**, configured in `.env` (`.env.example`). It sees
   visitors' IP addresses and where they look. The journeys block it, so check it by eye, in the light
   and dark themes.
@@ -439,8 +440,15 @@ handle what a screen needs next; no other file imports `maplibre-gl`.
 The app should work down to a phone's width (about 390px) without a horizontal page scroll.
 Inside a page, prefer a container query (`@container` and `@lg:...`) where the room depends on
 the column rather than on the viewport. Lists keep their row height and drop secondary columns
-as their container narrows. A sidebar becomes a modal drawer below `md`: focus moves into it and
-back to its button when it closes, the page behind is inert, Escape and the backdrop close it.
+as their container narrows.
+
+- **Navigation in a sidebar** becomes a modal drawer below `md`: focus moves into it and back to its
+  button when it closes, the page behind is inert, Escape and the backdrop close it.
+- **Details of something on the page** (a station's card) are never modal: use `Drawer` from
+  `@korsa/ui`. It is a panel at the end side and, below `sm`, rises from the bottom. The page stays in
+  use, a click outside doesn't close it, Escape does. Say where the focus goes back to
+  (`returnFocus`): the button that opened it may be gone by then. `Drawer` floats over the element
+  given as `room`, so opening it never resizes the map.
 
 ## Tests
 

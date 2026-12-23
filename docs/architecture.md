@@ -251,7 +251,7 @@ unshipped migration.
 
 ### Recipe: a UI primitive
 
-`packages/ui` keeps only the primitives the current screens use (`Button`, `RadioGroup`,
+`packages/ui` keeps only the primitives the current screens use (`Button`, `Drawer`, `RadioGroup`,
 `RadioCard`, `Skeleton`). Add the next one when a screen needs it, in the same change as that
 screen (Knip reports an exported primitive nothing uses). Copy `packages/ui/src/button.tsx`:
 
