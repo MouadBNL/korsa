@@ -2,7 +2,7 @@
 
 The [product brief](BRIEF.md) describes the rider experience. This is the proposed structure for the Rabat, Salé and Témara pilot. The [phase roadmap](specs/README.md) defines when each part is introduced, the [decision records](docs/adr/README.md) say why, and the [code architecture](docs/architecture.md) says where code goes.
 
-**Today** the workspace has the API, the web app and the shared packages, with one health check running through them. Everything about maps, taxis and accounts below is still to be built.
+**Today** the workspace has the API, the web app and the shared packages, with one health check running through them, and a map of the pilot's stations read from a file. Everything else about taxis and accounts below is still to be built.
 
 ## One TypeScript workspace
 

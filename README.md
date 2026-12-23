@@ -4,8 +4,9 @@ A community-built journey planner for Morocco that treats grand taxis as public 
 queue to join, what to ask for, what a seat costs and where to get off. The pilot covers Rabat,
 Salé and Témara.
 
-There is no product feature yet. The app shows one health check, wired through every layer. The
-next step is [phase 01, the pilot map](https://github.com/MouadBNL/korsa/issues/1).
+The app shows a map of the 26 possible stations OpenStreetMap has for the pilot area, none of them
+confirmed by a rider yet ([phase 01, the pilot map](https://github.com/MouadBNL/korsa/issues/1)).
+`/system` shows whether the API is up.
 
 ## Quick start
 
@@ -19,8 +20,8 @@ pnpm dev       # web on http://localhost:5173, API on :3001
 ```
 
 `pnpm e2e` runs the browser journeys and needs Playwright's Chromium once:
-`pnpm -C e2e exec playwright install chromium`. Ports and `DATABASE_URL` are in `.env.example`;
-copy it to `.env` to change them.
+`pnpm -C e2e exec playwright install chromium`. Ports, `DATABASE_URL` and the
+address of the map background are in `.env.example`; copy it to `.env` to change them.
 
 ## Where to read what
 

@@ -85,7 +85,7 @@ apps/api               Hono + oRPC server. src/modules/<name>/ holds features (i
                        API). One module today: system (the health check)
 apps/web               React 19 SPA. src/routes (thin file routes), src/features/<name>/
                        (components, hooks, model, api; index.ts = public API), src/lib (oRPC
-                       client, failure types, adapters), src/messages (all interface text, English and
+                       client, map, failure types, adapters), src/messages (all interface text, English and
                        French), src/testing (component test helpers)
 packages/ui            Design system: tokens (src/styles.css) + primitives on Base UI. No logic, no data
 packages/result        Result type: ok(), err(), fromThrowable(), fromPromise()
@@ -161,7 +161,8 @@ convention with the rule that checks it).
 - **Text in two languages.** Every text a person reads goes in `apps/web/src/messages/en.ts` and
   `fr.ts`, never in JSX or `model/`; a missing French one does not compile. Lay out with start and
   end (`ms-4`), not left and right. See `docs/react.md`, "Interface text".
-- **Env in one place.** `process.env` is read only in `apps/<app>/src/env.ts` (Zod-validated).
+- **Env in one place.** `process.env` (in the web app, `import.meta.env`) is read only in
+  `apps/<app>/src/env.ts` (Zod-validated).
 - **Boundaries.** Packages never import apps. `result` and `contracts` stay pure (no Node
   built-ins, no React, no IO; `PURE_PACKAGES` in `vite.config.ts`). In `apps/api`, import another
   module only via its `index.ts`; in `apps/web`, another feature only via its `index.ts`.

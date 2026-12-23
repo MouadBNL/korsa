@@ -45,6 +45,7 @@ oxlint's, configured in the root `vite.config.ts`. `type-check` stands for
 | React effect hooks (`useEffect`, `useLayoutEffect`, `useInsertionEffect`, `useEffectEvent`) only in `*.effect.ts(x)`     | AGENTS.md, react.md   | `repo/no-effect` (named, namespace, default and destructured imports, re-exports)                       | yes    |
 | An `*.effect.ts(x)` file exports only `useXxx` hooks (and types), uses an effect, and stays under 80 lines               | react.md              | `repo/effect-file`, `max-lines` 80 (the EFFECTS override)                                               | yes    |
 | Effects list their dependencies and set no state synchronously                                                           | react.md              | `react/exhaustive-deps`, `react/set-state-in-effect`                                                    | yes    |
+| `import.meta.env` only in `apps/web/src/env.ts`                                                                          | AGENTS.md, react.md   | Guideline: `repo/no-process-env` does not cover it                                                      | -      |
 | `process.env` only in `apps/*/src/env.ts`, `e2e/src/env.ts`, `packages/db/src/test-env.ts` and tool configs              | AGENTS.md, backend.md | `repo/no-process-env`                                                                                   | yes    |
 
 `repo/no-throw` has no type information (oxlint JS plugins get none), so it decides

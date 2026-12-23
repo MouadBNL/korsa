@@ -21,14 +21,15 @@ apps/web/src/
     model/              pure logic: plain functions over plain data, tested without a DOM
     api/                data access: query options, oRPC calls, localStorage
   messages/             the interface text: en.ts, and fr.ts typed from it ("Interface text")
-  lib/                  cross-feature plumbing: oRPC client (orpc.ts), failure types
+  env.ts                the build's settings (import.meta.env), validated; nothing else reads them
+  lib/                  cross-feature plumbing: oRPC client (orpc.ts), the map (map.ts), failure types
                         (api-failure.ts), stored preferences, QueryClient, providers, adapters
   testing/              test helpers: renderWithApp, rpcOutput / rpcError
 packages/ui/src/        the design system: tokens (styles.css) and primitives on Base UI
 ```
 
-Three features exist: `features/system` (the API's health on the index route: `api/`, `model/`,
-`components/` and their tests), `features/theme` (the light, dark or system preference) and
+Four features exist: `features/stations` (the map on the index route), `features/system` (the API's
+health on `/system`: `api/`, `model/`, `components/` and their tests), `features/theme` (the light, dark or system preference) and
 `features/language` (English or French, the text provider and the switcher). The two preferences are
 external stores built with `lib/stored-preference.ts` and read with `useSyncExternalStore` in
 `hooks/`. Copy `features/system` for the first real one.
@@ -188,7 +189,8 @@ The only legitimate use is **synchronising with an external system**: something 
 and not data you can fetch. Subscribing to the keyboard, a WebSocket, a third-party widget, the
 document title, a `ResizeObserver` you cannot replace with CSS. Put it in
 `features/<name>/hooks/use-<what>.effect.ts`, one hook per file, and call it from a component.
-There are none yet.
+`features/stations/hooks/` has the first ones: they
+hand the map its background, its label and its pins.
 
 Before writing one, check this table:
 
@@ -240,7 +242,7 @@ the layout does not jump.
   options; the component reads the same options with `useQuery`/`useSuspenseQuery`.
 
   ```ts
-  // Start the request, do not block the navigation (the index route does this for health):
+  // Start the request, do not block the navigation (`/system` does this for health):
   loader: ({ context }) => { void context.queryClient.prefetchQuery(healthQuery); },
   // For data the page cannot render without, block instead:
   loader: ({ context }) => context.queryClient.ensureQueryData(thingQuery(id)),
@@ -393,6 +395,24 @@ Korsa speaks English and French (Arabic is planned), through
 - **Icons: lucide-react only.** Icons are decorative: put the meaning in text or a label and pass
   `aria-hidden`. Size comes from the parent; standalone, use `className="size-4"`. Stroke width
   stays at the default.
+
+## The map
+
+MapLibre sits behind `lib/map.ts`: a `MapHandle` with the few things we ask of a map, and a
+`MapView` (visible area, state of the background) read with `useSyncExternalStore`. Add to the
+handle what a screen needs next; no other file imports `maplibre-gl`.
+
+- **It loads on its own.** Only `lib/open-map.ts` imports `lib/map.ts`, through `import()`, and only
+  types come from it elsewhere. An ordinary import would put 1 MB in front of every screen.
+- **A pin is a `<button>`** rendered into a marker's element, so it is React like the rest. Style the
+  button, never the element: MapLibre writes its `transform` and `opacity`.
+- **Never wait for the background.** Pins and movement work without it. `lib/map-background.ts`
+  decides when it counts as missing.
+- **MapLibre's CSS beats Tailwind** (it is in no layer): size the map's element with `h-full w-full`,
+  never `absolute`, and put what covers the map next to that element, not in it.
+- **Its background is the only outside service**, configured in `.env` (`.env.example`). It sees
+  visitors' IP addresses and where they look. The journeys block it, so check it by eye, in the light
+  and dark themes.
 
 ## Accessibility baseline
 
