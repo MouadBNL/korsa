@@ -123,6 +123,7 @@ so it runs next to `pnpm dev`. Failed journeys keep a trace and a screenshot in
 
 The journeys: `map.spec.ts` (the stations on the map), `list.spec.ts` (the list that follows it),
 `card.spec.ts` (a station's details, opened from either),
+`link.spec.ts` (the address: sharing it, reloading, Back and Forward),
 `health.spec.ts` (`/system`: a healthy API, a picked theme kept across a reload) and
 `language.spec.ts`. `e2e/src/station-map.ts` finds the pins and the rows, and says which are in view. Import `test` and `expect` from
 `../src/test.ts`, not from `@playwright/test`: it blocks every request that leaves the app, so an

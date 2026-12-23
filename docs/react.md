@@ -157,7 +157,7 @@ useEffect(() => setOthers(build(current)), [current]); // also fails repo/no-eff
 
 | State                                  | Home                                                | Example                                    |
 | -------------------------------------- | --------------------------------------------------- | ------------------------------------------ |
-| What the user is looking at, shareable | The URL: path params, `validateSearch` params       | a filter, a selected tab                   |
+| What the user is looking at, shareable | The URL: path params, `validateSearch` params       | the open station, the map position         |
 | Server data                            | TanStack Query cache                                | `healthQuery`                              |
 | Facts every route below needs          | Router context, set in `beforeLoad`                 | the session, once there is one             |
 | A value owned outside React            | `useSyncExternalStore` over a small store in `api/` | theme preference (localStorage + `<html>`) |
@@ -406,9 +406,15 @@ handle what a screen needs next; no other file imports `maplibre-gl`.
   types come from it elsewhere. An ordinary import would put 1 MB in front of every screen.
 - **A pin is a `<button>`** rendered into a marker's element, so it is React like the rest. Style the
   button, never the element: MapLibre writes its `transform` and `opacity`.
-- **It needs about 130 px each way.** `show()` keeps 60 px around the pins, and MapLibre moves nothing
-  when that does not fit. The index route has a minimum height for this: check a short screen
-  (390 x 664, and 568 x 320) when you put something next to the map.
+- **It needs some height.** `show()` keeps room around the pins (`lib/map-room.ts`: less on a low map),
+  and MapLibre moves nothing when that does not fit. The index route has a minimum height for this:
+  check a short screen (390 x 664, and 568 x 320) when you put something next to the map.
+- **The address says where it is and which station is open** (`features/stations/model/link.ts` reads
+  and writes it, broken links included). A movement replaces the current step of the history when it
+  ends; opening or closing a station adds one. The map goes where the address says only on Back and
+  Forward (`hooks/use-map-address.effect.ts`): following every change makes the two chase each other.
+  Another size of the window is not a movement, and does not touch the address.
+- **Navigate with `resetScroll: false`** from the map, or the router scrolls the page to the top.
 - **Never wait for the background.** Pins and movement work without it. `lib/map-background.ts`
   decides when it counts as missing.
 - **MapLibre's CSS beats Tailwind** (it is in no layer): size the map's element with `h-full w-full`,

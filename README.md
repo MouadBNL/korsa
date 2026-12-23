@@ -6,6 +6,7 @@ Salé and Témara.
 
 The app shows a map of the 26 possible stations OpenStreetMap has for the pilot area, none of them
 confirmed by a rider yet ([phase 01, the pilot map](https://github.com/MouadBNL/korsa/issues/1)).
+Its address holds the position of the map and the open station, so a link opens the same view.
 `/system` shows whether the API is up.
 
 ## Quick start
