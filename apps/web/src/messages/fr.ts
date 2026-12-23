@@ -60,6 +60,7 @@ export const fr: typeof en = {
     },
     unnamed: "Station sans nom",
     unnamedNear: "Station sans nom près de {street}",
+    unknownStation: "Korsa n’a pas la station indiquée par ce lien.",
     credit: "Stations non vérifiées © contributeurs OpenStreetMap",
     unreadable: "Korsa n’arrive pas à lire ses données de stations.",
   },

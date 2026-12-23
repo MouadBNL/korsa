@@ -9,7 +9,7 @@ import { Map as MapLibreMap, Marker, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import * as z from "zod";
-import type { Box, Position } from "./geo.ts";
+import type { Box, MapPosition, Position } from "./geo.ts";
 import {
   backgroundAfter,
   REQUESTED_BACKGROUND,
@@ -24,6 +24,8 @@ setWorkerUrl(workerUrl);
 export type MapView = {
   /** The visible area. Follows a movement when it ends, not on every frame. */
   readonly bounds: Box;
+  /** Where the last movement ended. A new size changes what is visible, not this. */
+  readonly position: MapPosition;
   readonly background: BackgroundStatus;
 };
 
@@ -39,6 +41,10 @@ export type MapHandle = {
   readonly subscribe: (listener: () => void) => () => void;
   /** Moves the map until all of `box` is visible, with room around it. */
   readonly show: (box: Box) => void;
+  /** Where the map is at this moment, even in the middle of a movement. */
+  readonly getPosition: () => MapPosition;
+  /** Puts the map on a position at once, even in the middle of a movement. */
+  readonly lookAt: (position: MapPosition) => void;
   readonly zoomIn: () => void;
   readonly zoomOut: () => void;
   readonly setBackground: (background: MapBackground) => void;
@@ -52,10 +58,11 @@ export type MapHandle = {
 
 export type MapOptions = {
   readonly container: HTMLElement;
-  /** What to show first. */
-  readonly initial: Box;
+  /** What to show first. Asked for when the map starts, once its code has loaded. */
+  readonly initial: () => Box | MapPosition;
   /** The map cannot be panned or zoomed out of this area. */
   readonly limits: Box;
+  readonly zooms: { readonly min: number; readonly max: number };
 };
 
 /** The browser cannot draw the map: no WebGL. */
@@ -63,8 +70,6 @@ type MapUnavailable = { readonly type: "map_unavailable"; readonly cause: unknow
 
 /** Room for a pin at the edge of the box, clear of the controls over the map. */
 const FIT = { padding: 60, maxZoom: 15 };
-/** The lowest zoom ever needed; `limits` stops the map well before it. */
-const MIN_ZOOM = 8;
 
 /** Readable on the dark style's near-black, where its own greys reach 2.4:1. */
 const LIGHT_LABEL = "#b4b4bb";
@@ -88,6 +93,11 @@ function boundsOf(map: MapLibreMap): Box {
   };
 }
 
+function positionOf(map: MapLibreMap): MapPosition {
+  const { lng, lat } = map.getCenter();
+  return { center: { lng, lat }, zoom: map.getZoom() };
+}
+
 function lightenLabels(map: MapLibreMap): void {
   for (const layer of map.getStyle().layers) {
     if (layer.type !== "symbol" || !LABEL_LAYERS.has(layer["source-layer"] ?? "")) continue;
@@ -96,14 +106,17 @@ function lightenLabels(map: MapLibreMap): void {
 }
 
 export function createMap(options: MapOptions): Result<MapHandle, MapUnavailable> {
+  const initial = options.initial();
   const started = fromThrowable(
     () =>
       new MapLibreMap({
         container: options.container,
-        bounds: corners(options.initial),
-        fitBoundsOptions: FIT,
+        ...("center" in initial
+          ? { center: initial.center, zoom: initial.zoom }
+          : { bounds: corners(initial), fitBoundsOptions: FIT }),
         maxBounds: corners(options.limits),
-        minZoom: MIN_ZOOM,
+        minZoom: options.zooms.min,
+        maxZoom: options.zooms.max,
         renderWorldCopies: false,
         // Always north up and flat: turning the map helps nobody find a station.
         dragRotate: false,
@@ -125,7 +138,13 @@ function handleOf(map: MapLibreMap): MapHandle {
   let background = REQUESTED_BACKGROUND;
   let current: MapBackground | null = null;
   // MapLibre announces movements, not where it starts.
-  let view: MapView = { bounds: boundsOf(map), background: background.status };
+  let view: MapView = {
+    bounds: boundsOf(map),
+    position: positionOf(map),
+    background: background.status,
+  };
+  // MapLibre also announces the end of a movement when nobody moved the map.
+  let ignoreMoveEnd = false;
 
   const update = (change: Partial<MapView>): void => {
     view = { ...view, ...change };
@@ -136,8 +155,17 @@ function handleOf(map: MapLibreMap): MapHandle {
     if (background.status !== view.background) update({ background: background.status });
   };
 
-  map.on("moveend", () => update({ bounds: boundsOf(map) }));
-  map.on("resize", () => update({ bounds: boundsOf(map) }));
+  const settle = (): void => update({ bounds: boundsOf(map), position: positionOf(map) });
+
+  map.on("moveend", () => {
+    if (!ignoreMoveEnd) settle();
+    ignoreMoveEnd = false;
+  });
+  map.on("resize", () => {
+    // A map at rest announces a movement's end right after this. One that moves goes on moving.
+    ignoreMoveEnd = !map.isMoving();
+    update({ bounds: boundsOf(map) });
+  });
   map.on("error", () => onBackground("failed"));
   map.on("idle", () => onBackground("settled"));
   map.on("style.load", () => {
@@ -155,6 +183,14 @@ function handleOf(map: MapLibreMap): MapHandle {
       return () => listeners.delete(listener);
     },
     show: (box) => map.fitBounds(corners(box), FIT),
+    getPosition: () => (map.isMoving() ? positionOf(map) : view.position),
+    lookAt: ({ center, zoom }) => {
+      // Ends the movement under way first: where that one stopped is not a place anybody chose.
+      ignoreMoveEnd = map.isMoving();
+      map.stop();
+      ignoreMoveEnd = false;
+      map.jumpTo({ center, zoom });
+    },
     zoomIn: () => map.zoomIn(),
     zoomOut: () => map.zoomOut(),
     setBackground: (next) => {

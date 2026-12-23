@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { LanguageSwitcher } from "../features/language/index.ts";
-import { StationExplorer, stationsQuery } from "../features/stations/index.ts";
+import { readLink, StationExplorer, stationsQuery, writeLink } from "../features/stations/index.ts";
 
-/** `/`: the stations of the pilot area on a map. */
+/** `/`: the stations of the pilot area on a map. The address holds its position and the open station. */
 export const Route = createFileRoute("/")({
+  validateSearch: (search) => writeLink(readLink(search)),
   // They ship with the app, so waiting for them takes no time. A failure stays on the query.
   loader: ({ context }) => context.queryClient.prefetchQuery(stationsQuery),
   component: Home,

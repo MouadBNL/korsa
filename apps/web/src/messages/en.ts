@@ -64,6 +64,8 @@ export const en = {
     },
     unnamed: "Unnamed station",
     unnamedNear: "Unnamed station near {street}",
+    /** Above the map, when a link names a station that is not, or no longer, in the data. */
+    unknownStation: "Korsa doesn’t have the station this link points to.",
     credit: "Unverified stations © OpenStreetMap contributors",
     unreadable: "Korsa can’t read its station data.",
   },
