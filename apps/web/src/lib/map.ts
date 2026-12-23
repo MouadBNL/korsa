@@ -16,6 +16,7 @@ import {
   type BackgroundEvent,
   type BackgroundStatus,
 } from "./map-background.ts";
+import { roomAround } from "./map-room.ts";
 import "./map.css";
 
 setWorkerUrl(workerUrl);
@@ -68,8 +69,8 @@ export type MapOptions = {
 /** The browser cannot draw the map: no WebGL. */
 type MapUnavailable = { readonly type: "map_unavailable"; readonly cause: unknown };
 
-/** Room for a pin at the edge of the box, clear of the controls over the map. */
-const FIT = { padding: 60, maxZoom: 15 };
+/** Closer than this, one station alone would show none of the streets around it. */
+const MAX_FIT_ZOOM = 15;
 
 /** Readable on the dark style's near-black, where its own greys reach 2.4:1. */
 const LIGHT_LABEL = "#b4b4bb";
@@ -82,6 +83,12 @@ const corners = (box: Box): [[number, number], [number, number]] => [
   [box.west, box.south],
   [box.east, box.north],
 ];
+
+/** Leaves room for a pin at the edge of the box, clear of the controls over the map. */
+const fitIn = (container: HTMLElement) => ({
+  padding: roomAround(container.clientHeight),
+  maxZoom: MAX_FIT_ZOOM,
+});
 
 function boundsOf(map: MapLibreMap): Box {
   const bounds = map.getBounds();
@@ -113,7 +120,7 @@ export function createMap(options: MapOptions): Result<MapHandle, MapUnavailable
         container: options.container,
         ...("center" in initial
           ? { center: initial.center, zoom: initial.zoom }
-          : { bounds: corners(initial), fitBoundsOptions: FIT }),
+          : { bounds: corners(initial), fitBoundsOptions: fitIn(options.container) }),
         maxBounds: corners(options.limits),
         minZoom: options.zooms.min,
         maxZoom: options.zooms.max,
@@ -182,7 +189,7 @@ function handleOf(map: MapLibreMap): MapHandle {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    show: (box) => map.fitBounds(corners(box), FIT),
+    show: (box) => map.fitBounds(corners(box), fitIn(map.getContainer())),
     getPosition: () => (map.isMoving() ? positionOf(map) : view.position),
     lookAt: ({ center, zoom }) => {
       // Ends the movement under way first: where that one stopped is not a place anybody chose.
