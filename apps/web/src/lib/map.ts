@@ -150,8 +150,8 @@ function handleOf(map: MapLibreMap): MapHandle {
     position: positionOf(map),
     background: background.status,
   };
-  // MapLibre also announces the end of a movement when nobody moved the map.
-  let ignoreMoveEnd = false;
+  // Whether the next end of a movement is only a new size settling, not somebody moving the map.
+  let isResizing = false;
 
   const update = (change: Partial<MapView>): void => {
     view = { ...view, ...change };
@@ -162,15 +162,18 @@ function handleOf(map: MapLibreMap): MapHandle {
     if (background.status !== view.background) update({ background: background.status });
   };
 
-  const settle = (): void => update({ bounds: boundsOf(map), position: positionOf(map) });
-
   map.on("moveend", () => {
-    if (!ignoreMoveEnd) settle();
-    ignoreMoveEnd = false;
+    if (!isResizing) update({ bounds: boundsOf(map), position: positionOf(map) });
+    isResizing = false;
   });
   map.on("resize", () => {
-    // A map at rest announces a movement's end right after this. One that moves goes on moving.
-    ignoreMoveEnd = !map.isMoving();
+    // A map at rest announces a movement right after this. One that moves goes on moving.
+    if (!map.isMoving()) {
+      // A large map may not fit so far out, and has zoomed in. Back at a size that does, it returns.
+      isResizing = true;
+      map.jumpTo(view.position);
+      isResizing = true;
+    }
     update({ bounds: boundsOf(map) });
   });
   map.on("error", () => onBackground("failed"));
@@ -191,13 +194,7 @@ function handleOf(map: MapLibreMap): MapHandle {
     },
     show: (box) => map.fitBounds(corners(box), fitIn(map.getContainer())),
     getPosition: () => (map.isMoving() ? positionOf(map) : view.position),
-    lookAt: ({ center, zoom }) => {
-      // Ends the movement under way first: where that one stopped is not a place anybody chose.
-      ignoreMoveEnd = map.isMoving();
-      map.stop();
-      ignoreMoveEnd = false;
-      map.jumpTo({ center, zoom });
-    },
+    lookAt: ({ center, zoom }) => map.jumpTo({ center, zoom }),
     zoomIn: () => map.zoomIn(),
     zoomOut: () => map.zoomOut(),
     setBackground: (next) => {
