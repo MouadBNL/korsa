@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { LanguageProvider } from "./features/language/index.ts";
 import { AppProviders } from "./lib/app-providers.tsx";
+import { PageProblem } from "./page-problem.tsx";
 import { routeTree } from "./routeTree.gen.ts";
 
 export type RouterContext = { readonly queryClient: QueryClient };
@@ -15,6 +16,8 @@ export function createAppRouter(queryClient: QueryClient) {
         <AppProviders queryClient={queryClient}>{children}</AppProviders>
       </LanguageProvider>
     ),
+    defaultNotFoundComponent: () => <PageProblem problem="notFound" />,
+    defaultErrorComponent: () => <PageProblem problem="notLoaded" />,
     // Feels instant: start a route's loader and code chunk as soon as the pointer rests on (or
     // focus reaches) a link to it, so the click finds everything ready.
     defaultPreload: "intent",
