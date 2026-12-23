@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
-import { parseStations } from "./station.ts";
+import { assert, describe, expect, it } from "vite-plus/test";
+import { parseStations, stationLabel, stationsInView } from "./station.ts";
 
 /** Two records as the pilot file has them: a named area and an unnamed point. */
 const NAMED = {
@@ -97,5 +97,54 @@ describe("parseStations", () => {
       ok: false,
       error: { type: "malformed_stations" },
     });
+  });
+});
+
+/** The two records above, read: the named one is in Salé, the unnamed one in Rabat. */
+function readFixtures() {
+  const read = parseStations(collection(NAMED, UNNAMED));
+  assert(read.ok);
+  const [named, unnamed] = read.value;
+  assert(named !== undefined && unnamed !== undefined);
+  return { named, unnamed };
+}
+
+describe("stationsInView", () => {
+  const { named, unnamed } = readFixtures();
+  const stations = [named, unnamed];
+
+  it.each([
+    [
+      "both, whatever their city",
+      { west: -6.9, south: 34, east: -6.8, north: 34.1 },
+      [named, unnamed],
+    ],
+    ["only the one inside", { west: -6.9, south: 34, east: -6.82, north: 34.1 }, [unnamed]],
+    ["none", { west: -6.9, south: 33.9, east: -6.8, north: 34 }, []],
+  ])("%s", (_, area, expected) => {
+    expect(stationsInView(stations, area)).toEqual(expected);
+  });
+
+  it("every station while there is no map", () => {
+    expect(stationsInView(stations, null)).toEqual(stations);
+  });
+});
+
+describe("stationLabel", () => {
+  const { named, unnamed } = readFixtures();
+
+  it("is the main name, unchanged, even when it is Arabic and a French label exists", () => {
+    expect(stationLabel(named)).toEqual({ type: "named", name: "موقف الطاكسيات الكبيرة - تالوين" });
+  });
+
+  it("says a station has no name, and near which street it is", () => {
+    expect(stationLabel({ ...unnamed, nearbyStreet: "Avenue Ibn Rochd" })).toEqual({
+      type: "unnamedNear",
+      street: "Avenue Ibn Rochd",
+    });
+  });
+
+  it("only says a station has no name when the source has no street either", () => {
+    expect(stationLabel(unnamed)).toEqual({ type: "unnamed" });
   });
 });

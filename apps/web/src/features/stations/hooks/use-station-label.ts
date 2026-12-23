@@ -1,11 +1,12 @@
 import { useTranslations } from "use-intl";
-import type { Station } from "../model/station.ts";
+import { stationLabel, type Station } from "../model/station.ts";
 
-/** What to call a station: its name as the source has it, or that it has none and where it is. */
+/** Words what to call a station: its name, or that it has none and where it is. */
 export function useStationLabel(): (station: Station) => string {
   const t = useTranslations("stations");
-  return ({ name, nearbyStreet }) => {
-    if (name !== null) return name;
-    return nearbyStreet === null ? t("unnamed") : t("unnamedNear", { street: nearbyStreet });
+  return (station) => {
+    const label = stationLabel(station);
+    if (label.type === "named") return label.name;
+    return label.type === "unnamed" ? t("unnamed") : t("unnamedNear", { street: label.street });
   };
 }

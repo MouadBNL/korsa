@@ -103,3 +103,23 @@ export function boxOfArea(stations: readonly Station[], area: Area): Box {
   const inArea = stations.filter((station) => area === "all" || station.city === area);
   return boxAround(inArea.map((station) => station.position));
 }
+
+/** The stations inside the visible area, whatever their city. All of them without a map. */
+export function stationsInView(stations: readonly Station[], area: Box | null): readonly Station[] {
+  if (area === null) return stations;
+  return stations.filter((station) => contains(area, station.position));
+}
+
+/** What to call a station. The two unnamed types are keys of `stations` in `src/messages`. */
+type StationLabel =
+  | { readonly type: "named"; readonly name: string }
+  | { readonly type: "unnamedNear"; readonly street: string }
+  | { readonly type: "unnamed" };
+
+/** Its main name exactly as the source has it, or that it has none and the street it is near. */
+export function stationLabel({ name, nearbyStreet }: Station): StationLabel {
+  if (name !== null) return { type: "named", name };
+  return nearbyStreet === null
+    ? { type: "unnamed" }
+    : { type: "unnamedNear", street: nearbyStreet };
+}
