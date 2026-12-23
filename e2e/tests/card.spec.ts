@@ -3,7 +3,7 @@
  * journey (src/test.ts). Station names come from research/grands-taxis/rabat-sale-temara.geojson.
  */
 import type { Locator, Page } from "@playwright/test";
-import { boxOf, pin, pins, rows, zoomUntilApart } from "../src/station-map.ts";
+import { boxOf, card, pin, pins, rowButton, rows, zoomUntilApart } from "../src/station-map.ts";
 import { expect, test } from "../src/test.ts";
 
 // Movements jump instead of gliding, so an assertion never reads the map half way.
@@ -12,12 +12,6 @@ test.use({ contextOptions: { reducedMotion: "reduce" } });
 /** Two stations on the same avenue, about 60 m apart. */
 const UNNAMED = "Unnamed station near Avenue Ibn Rochd";
 const NAMED = "station des grands taxis";
-
-const card = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
-const rowButton = (page: Page, name: string) =>
-  rows(page)
-    .filter({ has: page.getByText(name, { exact: true }) })
-    .getByRole("button");
 
 /** Presses Tab until `target` has the focus, as someone without a mouse gets there. */
 async function tabTo(page: Page, target: Locator) {

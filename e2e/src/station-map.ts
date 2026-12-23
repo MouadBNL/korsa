@@ -29,6 +29,14 @@ export const pin = (page: Page, name: string) =>
 export const rows = (page: Page) =>
   page.getByRole("list", { name: /^\d+ stations?( in view)?$/ }).getByRole("listitem");
 
+/** The control in the row of a station, which opens its card. */
+export const rowButton = (page: Page, name: string) =>
+  rows(page)
+    .filter({ has: page.getByText(name, { exact: true }) })
+    .getByRole("button");
+
+export const card = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
+
 /** Zooms in around the second of two pins until neither covers the other. */
 export async function zoomUntilApart(page: Page, first: Locator, second: Locator) {
   await expect(second).toBeInViewport();
