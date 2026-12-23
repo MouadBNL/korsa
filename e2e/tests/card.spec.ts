@@ -3,7 +3,18 @@
  * journey (src/test.ts). Station names come from research/grands-taxis/rabat-sale-temara.geojson.
  */
 import type { Locator, Page } from "@playwright/test";
-import { boxOf, card, pin, pins, rowButton, rows, zoomUntilApart } from "../src/station-map.ts";
+import {
+  boxOf,
+  card,
+  pin,
+  pins,
+  press,
+  rowButton,
+  rows,
+  stationMap,
+  withoutWebGL,
+  zoomUntilApart,
+} from "../src/station-map.ts";
 import { expect, test } from "../src/test.ts";
 
 // Movements jump instead of gliding, so an assertion never reads the map half way.
@@ -75,7 +86,8 @@ test("the keyboard alone opens both from the list, and Escape goes back to the r
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(row).toBeFocused();
-    await expect(page.locator("[aria-current=true]")).toHaveCount(0);
+    await expect(row).toHaveAttribute("aria-current", "false");
+    await expect(pin(page, name)).toHaveAttribute("aria-current", "false");
   }
 });
 
@@ -119,7 +131,7 @@ test("the card stays open while the map moves, even when its station leaves the 
   await expect(page.getByRole("heading", { name: "4 stations in view" })).toBeFocused();
 });
 
-test("the selected pin is over the other pins, and under the card", async ({ page }) => {
+test("the selected pin is over the other pins", async ({ page }) => {
   await page.goto("/");
   await expect(pins(page)).toHaveCount(26);
   await rowButton(page, UNNAMED).click();
@@ -127,18 +139,64 @@ test("the selected pin is over the other pins, and under the card", async ({ pag
   await expect(pin(page, UNNAMED)).toHaveAttribute("aria-current", "true");
   await pin(page, UNNAMED).click();
   await expect(card(page, UNNAMED)).toBeVisible();
+});
 
-  await page.getByRole("button", { name: "Témara", exact: true }).click();
-  await rowButton(page, "Station Grands Taxis Massira 1").click();
-  const opened = card(page, "Station Grands Taxis Massira 1");
-  const { x, y, width, height } = await boxOf(pin(page, "Station Grands Taxis Massira 1"));
-  const covered = opened.locator("dl");
-  const { x: left, y: top } = await boxOf(covered);
-  expect(x).toBeGreaterThan(left);
-  await covered.click({
-    position: { x: x + width / 2 - left, y: y + height / 2 - top },
-    timeout: 2000,
+for (const viewport of [
+  { width: 640, height: 800 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+]) {
+  test.describe(`beside a map ${String(viewport.width)} wide with the list`, () => {
+    test.use({ viewport });
+
+    test("the card opens over the list, and leaves the whole map in sight", async ({ page }) => {
+      await page.goto("/");
+      await expect(pins(page)).toHaveCount(26);
+      const list = await boxOf(page.getByRole("region", { name: /stations in view$/ }));
+      const map = await boxOf(stationMap(page));
+      await rowButton(page, NAMED).click();
+      const opened = await boxOf(card(page, NAMED));
+      expect(opened.x).toBeGreaterThanOrEqual(map.x + map.width);
+      expect(opened).toEqual(list);
+      expect(await boxOf(stationMap(page))).toEqual(map);
+
+      await page.keyboard.press("Escape");
+      await expect(rowButton(page, NAMED)).toBeFocused();
+    });
   });
+}
+
+test("on a wide screen the card opens next to the list, which stays in use", async ({ page }) => {
+  await page.goto("/");
+  await expect(pins(page)).toHaveCount(26);
+  await rowButton(page, NAMED).click();
+  const opened = await boxOf(card(page, NAMED));
+  const list = await boxOf(page.getByRole("region", { name: /stations in view$/ }));
+  expect(opened.x + opened.width).toBeLessThanOrEqual(list.x);
+  await rowButton(page, UNNAMED).click();
+  await expect(card(page, UNNAMED)).toBeVisible();
+});
+
+test("switching language with a card open changes its words and nothing else", async ({ page }) => {
+  await page.goto("/");
+  await expect(pins(page)).toHaveCount(26);
+  await pin(page, "Taxis Kamra").click();
+  await expect(card(page, "Taxis Kamra")).toContainText("Last edited in OpenStreetMap");
+  const [address, steps] = [page.url(), await page.evaluate(() => history.length)];
+  const before = await boxOf(pin(page, "Taxis Kamra"));
+
+  await press(page, "Français");
+  await expect(card(page, "Taxis Kamra")).toContainText("Dernière modification dans OpenStreetMap");
+  await expect(page.getByRole("button", { name: "Fermer" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "13 stations visibles" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Carte", exact: true })).toBeVisible();
+  expect(page.url()).toBe(address);
+  expect(await page.evaluate(() => history.length)).toBe(steps);
+  const inFrench = page.getByRole("region", { name: "Carte des stations" });
+  expect(await boxOf(inFrench.getByRole("button", { name: "Taxis Kamra" }))).toEqual(before);
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("Escape while using the map closes the card and leaves the focus on the map", async ({
@@ -222,9 +280,7 @@ test("stations open from the list without a background, and without a map", asyn
   await rowButton(page, NAMED).click();
   await expect(card(page, NAMED)).toBeVisible();
 
-  await page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
-  });
+  await withoutWebGL(page);
   await page.reload();
   await expect(page.getByRole("status")).toHaveText("This browser can’t show the map.");
   await rowButton(page, NAMED).click();

@@ -7,20 +7,23 @@ import {
   boxOf,
   card,
   EDGES,
+  holdMapCode,
+  MAP_CODE,
   namesOnMap,
   pin,
   pins,
+  pinsCovered,
   pinsInView,
+  press,
   rowButton,
   rows,
   stationMap,
+  withoutWebGL,
 } from "../src/station-map.ts";
 import { expect, test } from "../src/test.ts";
 
 // Movements jump instead of gliding, so an assertion never reads the map half way.
 test.use({ contextOptions: { reducedMotion: "reduce" } });
-
-const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 
 /** The list holds the stations a person can see on the map, and no other. */
 async function expectListToMatchMap(page: Page) {
@@ -72,9 +75,21 @@ test("an area without a station says so, and zooming out brings them back", asyn
   await expect(page.getByText("Zoom out or move the map")).toBeHidden();
 });
 
-for (const { language, locale, type } of [
-  { language: "English", locale: "en-GB", type: "Grand taxi" },
-  { language: "French", locale: "fr-MA", type: "Grand taxi" },
+for (const { language, locale, heading, guess, unknown } of [
+  {
+    language: "English",
+    locale: "en-GB",
+    heading: /^\d+ stations in view$/,
+    guess: "Taxi type, guessed from the name Grand taxi",
+    unknown: "Unknown taxi type",
+  },
+  {
+    language: "French",
+    locale: "fr-MA",
+    heading: /^\d+ stations visibles$/,
+    guess: "Type de taxi, deviné d’après le nom Grand taxi",
+    unknown: "Type de taxi inconnu",
+  },
 ]) {
   test.describe(`in ${language}`, () => {
     test.use({ locale });
@@ -84,7 +99,11 @@ for (const { language, locale, type } of [
       await expect(page.getByRole("button", { name: "Taxis", exact: true })).toBeVisible();
       await press(page, "Salé");
       const row = page.getByRole("listitem").filter({ hasText: "موقف الطاكسيات الكبيرة - تالوين" });
-      await expect(row).toContainText(type);
+      await expect(row).toContainText("Grand taxi");
+      // The type is a guess, as on the pin.
+      await expect(row.getByRole("button")).toHaveAccessibleDescription(guess);
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      await expect(page.getByRole("listitem").filter({ hasText: unknown })).not.toHaveCount(0);
       const name = row.getByText("موقف الطاكسيات الكبيرة - تالوين", { exact: true });
       await expect(name).toHaveCSS("direction", "rtl");
       await expect(row).toHaveCSS("direction", "ltr");
@@ -103,19 +122,6 @@ test("a station without a name is told apart from its neighbour by its street", 
     /Grand taxi$/,
   );
 });
-
-/** Keeps the map's code from arriving until the function it returns is called. */
-async function holdMapCode(page: Page) {
-  const held: (() => void)[] = [];
-  await page.route(/\/maplibre-[^/]*\.js$/, async (route) => {
-    await new Promise<void>((resolve) => held.push(resolve));
-    await route.continue();
-  });
-  return () => {
-    expect(held).toHaveLength(1);
-    for (const release of held) release();
-  };
-}
 
 test("the list does not wait for the map's code", async ({ page }) => {
   const release = await holdMapCode(page);
@@ -149,10 +155,23 @@ test("an area button pressed before the map's code has loaded decides where it o
   await expect(page).toHaveURL(/lat=33\.92\d+&lng=-6\.9\d+&z=[\d.]+&station=way%2F744600047$/);
 });
 
+test("Korsa says when the map's code did not load, and lists every station", async ({ page }) => {
+  await page.route(MAP_CODE, (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText(
+    "The map couldn’t load. Check your connection, then reload the page.",
+  );
+  await expect(rows(page)).toHaveCount(26);
+  await rowButton(page, "Taxis Kamra").click();
+  await expect(card(page, "Taxis Kamra")).toBeVisible();
+
+  await page.unroute(MAP_CODE);
+  await page.reload();
+  await expect(pins(page)).toHaveCount(26);
+});
+
 test("the list has every station when the browser can't draw a map", async ({ page }) => {
-  await page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
-  });
+  await withoutWebGL(page);
   await page.goto("/");
   await expect(page.getByRole("status")).toHaveText("This browser can’t show the map.");
   await expect(page.getByRole("list", { name: "26 stations", exact: true })).toBeVisible();
@@ -162,11 +181,12 @@ test("the list has every station when the browser can't draw a map", async ({ pa
 test.describe("on a short phone", () => {
   test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
 
-  test("an area button comes as close as the map allows, clear of the zoom buttons", async ({
+  test("an area button comes as close as the map allows, clear of what is over the map", async ({
     page,
   }) => {
     await page.goto("/");
     await expect(pins(page)).toHaveCount(26);
+    await expect(page.getByRole("status")).toHaveText("The map background can’t load.");
     // Its 13, and none of Salé or Témara.
     await expect(rows(page)).toHaveCount(13);
     const zoomOut = await boxOf(page.getByRole("button", { name: "Zoom out" }));
@@ -176,7 +196,9 @@ test.describe("on a short phone", () => {
       ["All", Object.values(EDGES).flat()] as const,
     ]) {
       await page.getByRole("button", { name: area, exact: true }).tap();
+      const covered = await pinsCovered(page);
       for (const name of names) {
+        expect(covered).not.toContain(name);
         const { x, y, height } = await boxOf(pin(page, name));
         expect(x).toBeGreaterThan(zoomOut.x + zoomOut.width);
         expect(y).toBeGreaterThan(map.y + 5);

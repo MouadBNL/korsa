@@ -23,5 +23,6 @@ test("the app loads and shows the API as healthy", async ({ page }) => {
   await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
 
   await page.getByRole("link", { name: "Back to the map" }).click();
-  await expect(page).toHaveURL("/");
+  // The map says where it is as soon as it opens.
+  await expect(page).toHaveURL(/\/\?lat=/);
 });

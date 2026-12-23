@@ -7,11 +7,14 @@ import {
   boxOf,
   card,
   EDGES,
+  holdMapCode,
   pin,
   pins,
+  press,
   rowButton,
   rows,
   stationMap,
+  withoutWebGL,
   zoomUntilApart,
 } from "../src/station-map.ts";
 import { expect, test } from "../src/test.ts";
@@ -21,8 +24,6 @@ test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 const KAMRA = "Taxis Kamra";
 const KAMRA_ID = "way/744600047";
-
-const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 
 async function open(page: Page, address: string) {
   await page.goto(address);
@@ -173,49 +174,47 @@ test("opening and closing a station add a step back, moving the map adds none", 
   await expectPlaces(page, temara);
 });
 
-test("going back while the map still glides brings the earlier view back", async ({ browser }) => {
-  const context = await browser.newContext({ reducedMotion: "no-preference" });
-  const page = await context.newPage();
-  await open(page, "/");
-  const [rabat, address] = [await places(page), page.url()];
-  await rowButton(page, KAMRA).click();
-  await expect(card(page, KAMRA)).toBeVisible();
-  const opened = page.url();
-  // All in the page: on a slow machine the glide would be over before the test could go back.
-  const during = await page
-    .getByRole("button", { name: "Témara", exact: true })
-    .evaluate(async (button: HTMLElement) => {
-      button.click();
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      const url = location.href;
-      history.back();
-      return url;
-    });
-  // The address follows when the glide ends: it was still under way.
-  expect(during).toBe(opened);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expectPlaces(page, rabat);
-  // Long enough for the glide to have ended, had it gone on.
-  await page.waitForTimeout(2000);
-  await expectPlaces(page, rabat);
-  expect(page.url()).toBe(address);
-  await context.close();
-});
+test.describe("gliding", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
-test("leaving while the map still glides does not come back to the map", async ({ browser }) => {
-  const context = await browser.newContext({ reducedMotion: "no-preference" });
-  const page = await context.newPage();
-  await open(page, "/");
-  // Its page waits for its code, so the map is still there when it ends its glide.
-  await page.route(/\/system-[^/]*\.js$/, async (route) => {
-    await page.waitForTimeout(2500);
-    await route.continue();
+  test("going back while the map still glides brings the earlier view back", async ({ page }) => {
+    await open(page, "/");
+    const [rabat, address] = [await places(page), page.url()];
+    await rowButton(page, KAMRA).click();
+    await expect(card(page, KAMRA)).toBeVisible();
+    const opened = page.url();
+    // All in the page: on a slow machine the glide would be over before the test could go back.
+    const during = await page
+      .getByRole("button", { name: "Témara", exact: true })
+      .evaluate(async (button: HTMLElement) => {
+        button.click();
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        const url = location.href;
+        history.back();
+        return url;
+      });
+    // The address follows when the glide ends: it was still under way.
+    expect(during).toBe(opened);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expectPlaces(page, rabat);
+    // Long enough for the glide to have ended, had it gone on.
+    await page.waitForTimeout(2000);
+    await expectPlaces(page, rabat);
+    expect(page.url()).toBe(address);
   });
-  await press(page, "Témara");
-  await page.getByRole("link", { name: "System status" }).click();
-  await expect(page.getByRole("heading", { name: "System status" })).toBeVisible();
-  await expect(page).toHaveURL(/\/system$/);
-  await context.close();
+
+  test("leaving while the map still glides does not come back to the map", async ({ page }) => {
+    await open(page, "/");
+    // Its page waits for its code, so the map is still there when it ends its glide.
+    await page.route(/\/system-[^/]*\.js$/, async (route) => {
+      await page.waitForTimeout(2500);
+      await route.continue();
+    });
+    await press(page, "Témara");
+    await page.getByRole("link", { name: "System status" }).click();
+    await expect(page.getByRole("heading", { name: "System status" })).toBeVisible();
+    await expect(page).toHaveURL(/\/system$/);
+  });
 });
 
 test("a station opened while the map still zooms leaves the way back zoomed in", async ({
@@ -239,6 +238,30 @@ test("a station opened while the map still zooms leaves the way back zoomed in",
   await page.goBack();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(zoomOf(page.url())).toBeGreaterThan(zoomOf(address));
+});
+
+test("going back before the map's code has loaded brings the earlier view back", async ({
+  page,
+}) => {
+  await open(page, "/");
+  const [rabat, address] = [await places(page), page.url()];
+  await rowButton(page, KAMRA).click();
+  await expect(card(page, KAMRA)).toBeVisible();
+  await press(page, "Témara");
+  await expect(rows(page)).toHaveCount(4);
+
+  const release = await holdMapCode(page);
+  await page.reload();
+  await expect(card(page, KAMRA)).toBeVisible();
+  // Asked for over the view the rider then leaves.
+  await press(page, "Salé");
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  release();
+  await expect(pins(page)).toHaveCount(26);
+  await expectPlaces(page, rabat);
+  expect(page.url()).toBe(address);
 });
 
 test("a link to an unknown station says so above a working map and list", async ({ page }) => {
@@ -283,26 +306,35 @@ for (const { broken, address } of [
   });
 }
 
-test("the same link reads in the language of whoever opens it", async ({ page, browser }) => {
-  await open(page, "/");
-  await press(page, "Salé");
-  await rowButton(page, "Gare Grand Taxi").click();
-  await expect(card(page, "Gare Grand Taxi")).toContainText("Last edited in OpenStreetMap");
+for (const { locale, edited, heading, unknown } of [
+  {
+    locale: "en-GB",
+    edited: "Last edited in OpenStreetMap",
+    heading: "4 stations in view",
+    unknown: "Korsa doesn’t have the station this link points to.",
+  },
+  {
+    locale: "fr-MA",
+    edited: "Dernière modification dans OpenStreetMap",
+    heading: "4 stations visibles",
+    unknown: "Korsa n’a pas la station indiquée par ce lien.",
+  },
+]) {
+  test.describe(`opened in ${locale}`, () => {
+    test.use({ locale });
 
-  const context = await browser.newContext({ locale: "fr-MA", reducedMotion: "reduce" });
-  const french = await context.newPage();
-  await french.goto(page.url());
-  await expect(card(french, "Gare Grand Taxi")).toContainText("Dernière modification");
-  const [list, count] = [french.getByRole("list", { name: /stations visibles$/ }), rows(page)];
-  await expect(list.getByRole("listitem")).toHaveCount(await count.count());
-  expect(french.url()).toBe(page.url());
+    test("the same link reads in the language of whoever opens it", async ({ page }) => {
+      const link = `/?lat=33.92409&lng=-6.91384&z=13.5&station=${encodeURIComponent(KAMRA_ID)}`;
+      await open(page, link);
+      await expect(card(page, KAMRA)).toContainText(edited);
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      await expect(page).toHaveURL(link);
 
-  await french.goto("/?station=node/1");
-  await expect(french.getByRole("alert")).toHaveText(
-    "Korsa n’a pas la station indiquée par ce lien.",
-  );
-  await context.close();
-});
+      await page.goto("/?station=node/1");
+      await expect(page.getByRole("alert")).toHaveText(unknown);
+    });
+  });
+}
 
 test.describe("in a window that changes size", () => {
   test.use({ viewport: { width: 390, height: 664 } });
@@ -363,9 +395,7 @@ test("Back returns to the station from the system page and from OpenStreetMap", 
 });
 
 test("a link still opens its station when the browser can't draw a map", async ({ page }) => {
-  await page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
-  });
+  await withoutWebGL(page);
   const address = `/?lat=33.9851&lng=-6.8517&z=13&station=${encodeURIComponent(KAMRA_ID)}`;
   await page.goto(address);
   await expect(page.getByRole("status")).toHaveText("This browser can’t show the map.");

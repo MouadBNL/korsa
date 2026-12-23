@@ -8,8 +8,11 @@ import {
   EDGES,
   pin,
   pins,
+  pinsCovered,
   pinsInView,
+  rows,
   stationMap,
+  withoutWebGL,
   zoomUntilApart,
 } from "../src/station-map.ts";
 import { expect, test } from "../src/test.ts";
@@ -91,6 +94,27 @@ test("panning and zooming out stop at the pilot area", async ({ page }) => {
   }
 });
 
+test.describe("gliding", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+  test("an area button brings its stations into view though the map changes size on the way", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(pins(page)).toHaveCount(26);
+    // All in the page: on a slow machine the glide would be over before the window changed.
+    await page
+      .getByRole("button", { name: "All", exact: true })
+      .evaluate(async (button: HTMLElement) => {
+        button.click();
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        document.body.style.width = "50%";
+      });
+    await expect.poll(() => pinsInView(page)).toBe(26);
+    await expect(rows(page)).toHaveCount(26);
+  });
+});
+
 test("says when the background can't load, and keeps the pins", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("status")).toHaveText("The map background can’t load.");
@@ -99,9 +123,7 @@ test("says when the background can't load, and keeps the pins", async ({ page })
 });
 
 test("says when the browser can't draw a map", async ({ page }) => {
-  await page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
-  });
+  await withoutWebGL(page);
   await page.goto("/");
   await expect(page.getByRole("status")).toHaveText("This browser can’t show the map.");
 });
@@ -148,6 +170,7 @@ test.describe("at phone width", () => {
         const pinsOnMap = page.getByRole("region", { name: map, exact: true }).getByRole("button");
         await expect(pinsOnMap).toHaveCount(26);
         for (const each of await pinsOnMap.all()) await expect(each).toBeInViewport({ ratio: 1 });
+        expect(await pinsCovered(page)).toEqual([]);
         await expect(page.getByRole("button", { name: zoomIn, exact: true })).toBeInViewport({
           ratio: 1,
         });

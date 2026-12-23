@@ -2,6 +2,7 @@
  * Reading Korsa in English or French: the first visit follows the browser, the switcher changes
  * every text at once (a failure message and the time included) and the choice survives a reload.
  */
+import { pins } from "../src/station-map.ts";
 import { expect, test } from "../src/test.ts";
 
 test.describe("a browser set to French", () => {
@@ -13,6 +14,26 @@ test.describe("a browser set to French", () => {
     const status = page.getByRole("region", { name: "État du système" }).getByRole("status");
     await expect(status).toHaveText(/L’API fonctionne\..*Heure du serveur : \d\d:\d\d:\d\d$/);
     await expect(page.getByRole("radiogroup", { name: "Thème" })).toBeVisible();
+  });
+
+  test("says in French that a page does not exist, with a way back to the map", async ({
+    page,
+  }) => {
+    await page.goto("/nowhere");
+    await expect(page.getByText("Cette page n’existe pas.")).toBeVisible();
+    await page.getByRole("link", { name: "Retour à la carte" }).click();
+    await expect(pins(page)).toHaveCount(26);
+  });
+
+  test("says in French that a page did not load, with a way back to the map", async ({ page }) => {
+    await page.route(/\/system-[^/]*\.js$/, (route) => route.abort());
+    await page.goto("/");
+    await page.getByRole("link", { name: "État du système" }).click();
+    await expect(page.getByRole("alert")).toHaveText(
+      "Cette page n’a pas pu s’ouvrir. Vérifiez votre connexion, puis réessayez.",
+    );
+    await page.getByRole("link", { name: "Retour à la carte" }).click();
+    await expect(pins(page)).toHaveCount(26);
   });
 });
 
