@@ -12,9 +12,3 @@ export function parseThemePreference(stored: string | null): ThemePreference {
 export function themeAttribute(preference: ThemePreference): "light" | "dark" | null {
   return preference === "system" ? null : preference;
 }
-
-export const THEME_LABELS: Record<ThemePreference, string> = {
-  system: "System",
-  light: "Light",
-  dark: "Dark",
-};

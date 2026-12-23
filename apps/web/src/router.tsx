@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
+import { LanguageProvider } from "./features/language/index.ts";
 import { AppProviders } from "./lib/app-providers.tsx";
 import { routeTree } from "./routeTree.gen.ts";
 
@@ -9,7 +10,11 @@ export function createAppRouter(queryClient: QueryClient) {
   return createRouter({
     routeTree,
     context: { queryClient },
-    Wrap: ({ children }) => <AppProviders queryClient={queryClient}>{children}</AppProviders>,
+    Wrap: ({ children }) => (
+      <LanguageProvider>
+        <AppProviders queryClient={queryClient}>{children}</AppProviders>
+      </LanguageProvider>
+    ),
     // Feels instant: start a route's loader and code chunk as soon as the pointer rests on (or
     // focus reaches) a link to it, so the click finds everything ready.
     defaultPreload: "intent",
