@@ -39,7 +39,8 @@ export function StationMap({
     map === "unavailable" ? "unavailable" : background === "missing" ? "backgroundMissing" : null;
 
   return (
-    <div className="relative min-h-0 min-w-0 flex-1">
+    // `isolate`: the selected pin is over the other pins, not over the card.
+    <div className="relative isolate min-h-0 min-w-0 flex-1">
       <section aria-label={t("label")} className="h-full">
         {/* MapLibre styles this element itself: size it, never position it. */}
         <div ref={container} className="h-full w-full" />
