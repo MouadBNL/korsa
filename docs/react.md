@@ -28,7 +28,7 @@ apps/web/src/
 packages/ui/src/        the design system: tokens (styles.css) and primitives on Base UI
 ```
 
-Four features exist: `features/stations` (the map on the index route), `features/system` (the API's
+Four features exist: `features/stations` (the map and the list on the index route), `features/system` (the API's
 health on `/system`: `api/`, `model/`, `components/` and their tests), `features/theme` (the light, dark or system preference) and
 `features/language` (English or French, the text provider and the switcher). The two preferences are
 external stores built with `lib/stored-preference.ts` and read with `useSyncExternalStore` in
@@ -406,6 +406,9 @@ handle what a screen needs next; no other file imports `maplibre-gl`.
   types come from it elsewhere. An ordinary import would put 1 MB in front of every screen.
 - **A pin is a `<button>`** rendered into a marker's element, so it is React like the rest. Style the
   button, never the element: MapLibre writes its `transform` and `opacity`.
+- **It needs about 130 px each way.** `show()` keeps 60 px around the pins, and MapLibre moves nothing
+  when that does not fit. The index route has a minimum height for this: check a short screen
+  (390 x 664, and 568 x 320) when you put something next to the map.
 - **Never wait for the background.** Pins and movement work without it. `lib/map-background.ts`
   decides when it counts as missing.
 - **MapLibre's CSS beats Tailwind** (it is in no layer): size the map's element with `h-full w-full`,
