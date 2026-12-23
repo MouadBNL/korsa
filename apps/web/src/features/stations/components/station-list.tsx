@@ -2,6 +2,8 @@ import { useTranslations } from "use-intl";
 import { LIST_HEADING_ID, rowId } from "../hooks/use-return-focus.ts";
 import { useStationLabel } from "../hooks/use-station-label.ts";
 import type { Station } from "../model/station.ts";
+import { taxiTypeDescription } from "./taxi-type-ids.ts";
+import { LIST_COLUMN } from "./side-column.ts";
 import { TaxiTypeDot } from "./taxi-type-dot.tsx";
 
 export type StationListProps = {
@@ -21,7 +23,7 @@ export function StationList({ stations, followsMap, selectedId, onSelect }: Stat
   return (
     <section
       aria-labelledby={LIST_HEADING_ID}
-      className="flex min-h-0 flex-1 flex-col border-t border-line bg-surface sm:w-64 sm:flex-none sm:border-s sm:border-t-0 lg:w-80"
+      className={`flex min-h-0 flex-1 flex-col border-t border-line bg-surface sm:border-s sm:border-t-0 ${LIST_COLUMN}`}
     >
       <h2
         id={LIST_HEADING_ID}
@@ -41,6 +43,7 @@ export function StationList({ stations, followsMap, selectedId, onSelect }: Stat
               type="button"
               id={rowId(station)}
               aria-current={station.id === selectedId}
+              aria-describedby={taxiTypeDescription(station.taxiType)}
               onClick={() => onSelect(station, rowId(station))}
               className="flex w-full items-start gap-3 border-s-4 border-transparent py-2 ps-3 pe-4 text-start hover:bg-hover focus-visible:-outline-offset-2 aria-current:border-accent aria-current:bg-active"
             >

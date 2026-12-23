@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { useStationLabel } from "../hooks/use-station-label.ts";
 import type { Station } from "../model/station.ts";
+import { CARD_PLACE } from "./side-column.ts";
 import { StationDetails } from "./station-details.tsx";
 
 export type StationCardProps = {
@@ -16,8 +17,8 @@ export type StationCardProps = {
 };
 
 /**
- * Everything the source says about the selected station: over the map, beside the list, or on a
- * narrow screen over the list, below the map. Both stay in use, and neither changes size.
+ * Everything the source says about the selected station. Over the list, which leaves the whole map
+ * in sight, and on a wide screen next to it. The page stays in use, and the map keeps its size.
  */
 export function StationCard({ station, onClose, room, returnFocus }: StationCardProps) {
   const t = useTranslations("stations.card");
@@ -34,8 +35,7 @@ export function StationCard({ station, onClose, room, returnFocus }: StationCard
       closeLabel={t("close")}
       room={room}
       returnFocus={() => (shown === null ? null : returnFocus(shown))}
-      // The list's half of a narrow screen; the map on a wide one, clear of the list and the credits.
-      className="top-1/2 sm:end-64 sm:top-0 sm:bottom-6 sm:p-3 lg:end-80"
+      className={CARD_PLACE}
     >
       {shown === null ? null : <StationDetails station={shown} />}
     </Drawer>

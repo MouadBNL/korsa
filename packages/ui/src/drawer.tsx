@@ -7,11 +7,12 @@ import { Button } from "./button.tsx";
 const drawer = tv({
   slots: {
     // Covers its part of the room without taking its clicks, and hides the drawer while it is below.
-    area: "pointer-events-none absolute inset-0 flex flex-col justify-end overflow-hidden sm:flex-row sm:items-start",
+    area: "pointer-events-none absolute inset-0 flex flex-col justify-end overflow-hidden xl:justify-start",
     // Scrolls itself, so the arrow keys scroll it as soon as it has the focus.
     popup: [
       "pointer-events-auto max-h-full overflow-y-auto overscroll-contain border-line-strong bg-surface text-fg",
-      "rounded-t-xl border-t focus-visible:-outline-offset-2 sm:w-64 sm:rounded-lg sm:border lg:w-80",
+      "rounded-t-xl border-t focus-visible:-outline-offset-2",
+      "sm:h-full sm:rounded-none sm:border-s sm:border-t-0 xl:h-auto xl:rounded-lg xl:border",
       "translate-y-(--drawer-swipe-movement-y) motion-safe:transition motion-safe:duration-200 data-swiping:duration-0",
       "data-starting-style:translate-y-full data-ending-style:translate-y-full",
       "sm:data-starting-style:translate-y-0 sm:data-starting-style:opacity-0 sm:data-ending-style:translate-y-0 sm:data-ending-style:opacity-0",
@@ -44,8 +45,9 @@ export type DrawerProps = {
 };
 
 /**
- * Details next to a page that stays in use: a panel at the end side, or on a narrow screen a drawer
- * that rises from the bottom. It never blocks the page: for a question that must be answered first,
+ * Details next to a page that stays in use. As wide as the part of the room it is given: it rises
+ * from the bottom on a narrow screen, fills that part as a panel from `sm`, and from `xl` is a box
+ * as tall as its content. It never blocks the page: for a question that must be answered first,
  * add a modal dialog instead.
  */
 export function Drawer({

@@ -3,6 +3,7 @@ import type { MapHandle } from "../../../lib/map.ts";
 import { useMarker } from "../hooks/use-marker.effect.ts";
 import { pinId } from "../hooks/use-return-focus.ts";
 import { useStationLabel } from "../hooks/use-station-label.ts";
+import { taxiTypeDescription } from "./taxi-type-ids.ts";
 import type { Station } from "../model/station.ts";
 import { TaxiTypeDot } from "./taxi-type-dot.tsx";
 
@@ -26,8 +27,7 @@ export function StationPin({ map, station, inView, selected, onSelect }: Station
       tabIndex={inView ? 0 : -1}
       aria-current={selected}
       aria-label={labelOf(station)}
-      // The legend's words: "Taxi type, guessed from the name", then the type.
-      aria-describedby={`taxi-types taxi-type-${station.taxiType}`}
+      aria-describedby={taxiTypeDescription(station.taxiType)}
       onClick={() => onSelect(station, pinId(station))}
       className="flex size-6 items-center justify-center rounded-full aria-current:size-8 aria-current:border-4 aria-current:border-accent"
     >
