@@ -9,7 +9,14 @@ const SERVICE = "https://tiles.openfreemap.org";
 const STYLE = {
   version: 8,
   sources: {
-    sea: { type: "vector", tiles: [`${SERVICE}/sea/{z}/{x}/{y}.pbf`], minzoom: 0, maxzoom: 14 },
+    sea: {
+      type: "vector",
+      tiles: [`${SERVICE}/sea/{z}/{x}/{y}.pbf`],
+      minzoom: 0,
+      maxzoom: 14,
+      // About as long as the real one.
+      attribution: "The sea, for tests, in the place of the map of the service",
+    },
   },
   layers: [
     {

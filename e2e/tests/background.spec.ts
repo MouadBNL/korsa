@@ -13,8 +13,8 @@ const expectMissing = (page: Page) => expect(page.getByRole("status")).toHaveTex
 const expectNoMessage = (page: Page) => expect(page.getByRole("status")).toBeEmpty();
 
 /** Opens the map with its background there. No message is not enough: it may still be loading. */
-async function openWithBackground(page: Page) {
-  await page.goto("/");
+async function openWithBackground(page: Page, address = "/") {
+  await page.goto(address);
   await expect(pins(page)).toHaveCount(26);
   await page.waitForLoadState("networkidle");
   await expectNoMessage(page);
@@ -105,4 +105,27 @@ test("losing the browser's drawing is told, and the areas and stations keep work
   await drawing.evaluate((each) => each?.restoreContext());
   await expectNoMessage(page);
   await expect(rows(page)).toHaveCount(4);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+
+  test("the message is over the credits of a background that has gone", async ({ page }) => {
+    const background = await serveBackground(page, true);
+    // Close enough that nothing loaded here can stand in for Témara.
+    await openWithBackground(page, "/?lat=34.0353&lng=-6.8065&z=15");
+    const credits = page.getByText("The sea, for tests");
+    await expect(credits).toBeVisible();
+
+    background.answer(false);
+    await press(page, "Témara");
+    await expectMissing(page);
+    // A click reaches it only when nothing is over it.
+    await page
+      .getByRole("status")
+      .click({ trial: true, position: { x: 195, y: 10 }, timeout: 2000 });
+    await page
+      .getByRole("status")
+      .click({ trial: true, position: { x: 370, y: 10 }, timeout: 2000 });
+  });
 });

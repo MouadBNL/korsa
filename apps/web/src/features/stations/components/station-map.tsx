@@ -23,7 +23,10 @@ export type StationMapProps = {
 
 const INSTEAD_OF_MAP = "top-3 mx-3 rounded-md border border-line-strong bg-surface px-2.5 py-1.5";
 
-/** Pins stay in use without a background, so the line takes the place of the credits it misses. */
+/**
+ * Pins stay in use without a background, so the line takes the place of its credits: over them, for
+ * a background that was there before.
+ */
 const LOOK: Record<MapProblem, string> = {
   notLoaded: INSTEAD_OF_MAP,
   unavailable: INSTEAD_OF_MAP,
@@ -66,7 +69,7 @@ export function StationMap({
       {map === null ? null : <ZoomButtons map={map} />}
       {/* Always there, so a screen reader announces the text when it arrives. */}
       <output
-        className={`pointer-events-none absolute inset-x-0 text-center text-sm ${problem === null ? "" : LOOK[problem]}`}
+        className={`absolute inset-x-0 z-10 text-center text-sm ${problem === null ? "" : LOOK[problem]}`}
       >
         {problem === null ? null : t(problem)}
       </output>
