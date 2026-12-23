@@ -1,9 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { LanguageSwitcher } from "../features/language/index.ts";
+import { StationExplorer, stationsQuery } from "../features/stations/index.ts";
 
 /** `/`: the stations of the pilot area on a map. */
-export const Route = createFileRoute("/")({ component: Home });
+export const Route = createFileRoute("/")({
+  // They ship with the app, so waiting for them takes no time. A failure stays on the query.
+  loader: ({ context }) => context.queryClient.prefetchQuery(stationsQuery),
+  component: Home,
+});
 
 function Home() {
   const t = useTranslations("system");
@@ -16,6 +21,7 @@ function Home() {
         </Link>
         <LanguageSwitcher />
       </header>
+      <StationExplorer />
     </main>
   );
 }

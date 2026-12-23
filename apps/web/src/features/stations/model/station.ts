@@ -1,13 +1,20 @@
 import { err, ok, type Result } from "@korsa/result";
 import * as z from "zod";
-import type { Position } from "../../../lib/geo.ts";
-import { contains, PILOT_AREA } from "./area.ts";
+import type { Box, Position } from "../../../lib/geo.ts";
+import { boxAround, contains, PILOT_AREA } from "./area.ts";
 
 /** The cities of the pilot, as keys of `stations.area` in `src/messages`. */
-export type City = "rabat" | "sale" | "temara";
+type City = "rabat" | "sale" | "temara";
+
+/** Where the area buttons move the map. They filter nothing. */
+export type Area = City | "all";
+
+export const AREAS: readonly Area[] = ["rabat", "sale", "temara", "all"];
 
 /** Which taxis a station serves, guessed from its name: see GLOSSARY.md. */
 export type TaxiType = "grand" | "petit" | "unknown";
+
+export const TAXI_TYPES: readonly TaxiType[] = ["grand", "petit", "unknown"];
 
 /** A physical place where taxis gather, as OpenStreetMap describes it. */
 export type Station = {
@@ -32,7 +39,7 @@ export type Station = {
 export type MalformedStations = { readonly type: "malformed_stations"; readonly issues: string };
 
 const CITIES = { Rabat: "rabat", Salé: "sale", Témara: "temara" } as const;
-const TAXI_TYPES = { grand_or_shared: "grand", petit: "petit", unknown: "unknown" } as const;
+const NAME_HINTS = { grand_or_shared: "grand", petit: "petit", unknown: "unknown" } as const;
 const POSITION_SOURCES = { node: "point", bbox_center: "areaCentre" } as const;
 
 /** The source writes "" for what it does not have. */
@@ -67,7 +74,7 @@ const Feature = z
     name: source.name,
     nameAr: source.name_ar,
     nameFr: source.name_fr,
-    taxiType: TAXI_TYPES[source.name_hint],
+    taxiType: NAME_HINTS[source.name_hint],
     verification: source.verification,
     city: CITIES[source.city],
     nearbyStreet: source.nearby_street,
@@ -89,4 +96,10 @@ export function parseStations(source: unknown): Result<readonly Station[], Malfo
   const parsed = Stations.safeParse(source);
   if (parsed.success) return ok(parsed.data);
   return err({ type: "malformed_stations", issues: z.prettifyError(parsed.error) });
+}
+
+/** The part of the map that holds every station of an area. */
+export function boxOfArea(stations: readonly Station[], area: Area): Box {
+  const inArea = stations.filter((station) => area === "all" || station.city === area);
+  return boxAround(inArea.map((station) => station.position));
 }

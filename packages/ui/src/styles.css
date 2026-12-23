@@ -51,6 +51,11 @@
   --color-danger: light-dark(oklch(0.55 0.2 25), oklch(0.68 0.18 25));
   --color-success: light-dark(oklch(0.55 0.14 155), oklch(0.72 0.14 155));
 
+  /* Taxi types, on the map and in its legend. Told apart by lightness too, not by hue alone. */
+  --color-taxi-grand: light-dark(oklch(0.62 0.17 50), oklch(0.77 0.15 65));
+  --color-taxi-petit: light-dark(oklch(0.45 0.17 262), oklch(0.6 0.17 255));
+  --color-taxi-unknown: light-dark(oklch(0.5 0.01 286), oklch(0.75 0.006 286));
+
   /* Type: small and dense. `text-base` is the UI default (13px). */
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;

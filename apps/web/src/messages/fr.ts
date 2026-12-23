@@ -5,6 +5,33 @@ export const fr: typeof en = {
   language: {
     label: "Langue",
   },
+  stations: {
+    area: {
+      label: "Déplacer la carte vers",
+      rabat: "Rabat",
+      sale: "Salé",
+      temara: "Témara",
+      all: "Tout",
+    },
+    map: {
+      label: "Carte des stations",
+      canvas: "Carte",
+      zoomIn: "Zoomer",
+      zoomOut: "Dézoomer",
+      backgroundMissing: "Le fond de carte ne se charge pas.",
+      unavailable: "Ce navigateur ne peut pas afficher la carte.",
+    },
+    taxiType: {
+      title: "Type de taxi, deviné d’après le nom",
+      grand: "Grand taxi",
+      petit: "Petit taxi",
+      unknown: "Inconnu",
+    },
+    unnamed: "Station sans nom",
+    unnamedNear: "Station sans nom près de {street}",
+    credit: "Stations non vérifiées © contributeurs OpenStreetMap",
+    unreadable: "Korsa n’arrive pas à lire ses données de stations.",
+  },
   system: {
     title: "État du système",
     backToMap: "Retour à la carte",

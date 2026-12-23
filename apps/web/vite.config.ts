@@ -45,6 +45,9 @@ export default defineConfig(({ mode }) => {
           // libraries and app; the rest by feature, the libraries only lazy code uses in one.
           codeSplitting: {
             groups: [
+              // About 1 MB, loaded on its own after the page (src/lib/map.ts): in "vendor-lazy",
+              // every screen with a lazy library would wait for it.
+              { name: "maplibre", test: /node_modules[\\/].*maplibre-gl/, priority: 5 },
               { name: "vendor", test: /node_modules/, tags: ["$initial"], priority: 4 },
               { name: "app", tags: ["$initial"], priority: 3 },
               { name: "vendor-lazy", test: /node_modules/, priority: 2 },

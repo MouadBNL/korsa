@@ -6,6 +6,34 @@ export const en = {
   language: {
     label: "Language",
   },
+  stations: {
+    area: {
+      label: "Move the map to",
+      rabat: "Rabat",
+      sale: "Salé",
+      temara: "Témara",
+      all: "All",
+    },
+    map: {
+      /** The section with the pins. `canvas` is the map inside it, which the keyboard moves. */
+      label: "Station map",
+      canvas: "Map",
+      zoomIn: "Zoom in",
+      zoomOut: "Zoom out",
+      backgroundMissing: "The map background can’t load.",
+      unavailable: "This browser can’t show the map.",
+    },
+    taxiType: {
+      title: "Taxi type, guessed from the name",
+      grand: "Grand taxi",
+      petit: "Petit taxi",
+      unknown: "Unknown",
+    },
+    unnamed: "Unnamed station",
+    unnamedNear: "Unnamed station near {street}",
+    credit: "Unverified stations © OpenStreetMap contributors",
+    unreadable: "Korsa can’t read its station data.",
+  },
   system: {
     title: "System status",
     backToMap: "Back to the map",
