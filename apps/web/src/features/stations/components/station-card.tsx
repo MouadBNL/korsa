@@ -1,5 +1,5 @@
 import { Drawer } from "@korsa/ui";
-import { useState, type RefObject } from "react";
+import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { useStationLabel } from "../hooks/use-station-label.ts";
 import type { Station } from "../model/station.ts";
@@ -9,8 +9,8 @@ export type StationCardProps = {
   /** The selected station. Null closes the card. */
   station: Station | null;
   onClose: () => void;
-  /** The element that holds the map and the list. */
-  room: RefObject<HTMLElement | null>;
+  /** The element that holds the map and the list. Null until it is on the page. */
+  room: HTMLElement | null;
   /** What gets the focus when the card of this station closes. */
   returnFocus: (station: Station) => HTMLElement | null;
 };

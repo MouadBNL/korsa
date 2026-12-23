@@ -1,6 +1,6 @@
 import { Drawer as BaseDrawer } from "@base-ui/react/drawer";
 import { X } from "lucide-react";
-import { useRef, type ReactNode, type RefObject } from "react";
+import { useRef, type ReactNode } from "react";
 import { tv } from "tailwind-variants";
 import { Button } from "./button.tsx";
 
@@ -31,8 +31,11 @@ export type DrawerProps = {
   title: ReactNode;
   /** Accessible name of the close button. */
   closeLabel: string;
-  /** The positioned element it opens in. */
-  room: RefObject<HTMLElement | null>;
+  /**
+   * The positioned element it opens in. Null until that is on the page: a drawer open from the
+   * start waits for it. Keep it in state (`ref={setRoom}`), not in a ref.
+   */
+  room: HTMLElement | null;
   /** What gets the focus back on closing, when the drawer had it. */
   returnFocus: () => HTMLElement | null;
   children: ReactNode;
@@ -66,7 +69,7 @@ export function Drawer({
 
   return (
     <BaseDrawer.Root
-      open={open}
+      open={open && room !== null}
       onOpenChange={(next) => {
         if (!next) onClose();
       }}

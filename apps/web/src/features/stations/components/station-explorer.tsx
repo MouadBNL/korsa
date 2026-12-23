@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { stationsQuery } from "../api/stations.ts";
 import { useLink } from "../hooks/use-link.ts";
@@ -45,7 +45,7 @@ function Explorer({ stations }: { stations: readonly Station[] }) {
   const inView = stationsInView(stations, view?.bounds ?? null);
   const selected = stations.find((station) => station.id === link.stationId) ?? null;
   const open = (stationId: string | null) => link.select(stationId, drawn?.getPosition() ?? null);
-  const room = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState<HTMLDivElement | null>(null);
   const returnFocus = useReturnFocus();
   const select = (station: Station, openedFrom: string) => {
     returnFocus.openedFrom(openedFrom);
@@ -55,7 +55,7 @@ function Explorer({ stations }: { stations: readonly Station[] }) {
     <>
       <AreaButtons onShow={(area) => show(boxOfArea(stations, area))} />
       {link.stationId !== null && selected === null ? <UnknownStation /> : null}
-      <div ref={room} className="relative flex min-h-0 flex-1 flex-col sm:flex-row">
+      <div ref={setRoom} className="relative flex min-h-0 flex-1 flex-col sm:flex-row">
         <StationMap
           stations={stations}
           inView={inView}

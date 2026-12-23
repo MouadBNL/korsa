@@ -6,11 +6,11 @@ import { Drawer } from "./drawer.tsx";
 
 /** A page with two things to open: closing gives the focus to "Heading", not to what opened it. */
 function Page() {
-  const room = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState<HTMLDivElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [opened, setOpened] = useState<string | null>(null);
   return (
-    <div ref={room}>
+    <div ref={setRoom}>
       <h1 ref={heading} tabIndex={-1}>
         Heading
       </h1>
