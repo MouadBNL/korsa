@@ -20,6 +20,8 @@ export const fr: typeof en = {
       zoomOut: "Dézoomer",
       backgroundMissing: "Le fond de carte ne se charge pas.",
       unavailable: "Ce navigateur ne peut pas afficher la carte.",
+      notLoaded:
+        "La carte n’a pas pu se charger. Vérifiez votre connexion, puis rechargez la page.",
     },
     list: {
       inView:
@@ -63,6 +65,10 @@ export const fr: typeof en = {
     unknownStation: "Korsa n’a pas la station indiquée par ce lien.",
     credit: "Stations non vérifiées © contributeurs OpenStreetMap",
     unreadable: "Korsa n’arrive pas à lire ses données de stations.",
+  },
+  page: {
+    notFound: "Cette page n’existe pas.",
+    notLoaded: "Cette page n’a pas pu s’ouvrir. Vérifiez votre connexion, puis réessayez.",
   },
   system: {
     title: "État du système",

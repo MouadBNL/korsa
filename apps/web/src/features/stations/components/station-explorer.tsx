@@ -8,6 +8,7 @@ import { useMapView } from "../hooks/use-map-view.ts";
 import { useMap } from "../hooks/use-map.effect.ts";
 import { useReturnFocus } from "../hooks/use-return-focus.ts";
 import { startOf } from "../model/link.ts";
+import { mapProblem } from "../model/map-problem.ts";
 import { boxOfArea, stationsInView, type Station } from "../model/station.ts";
 import { AreaButtons } from "./area-buttons.tsx";
 import { MapLegend } from "./map-legend.tsx";
@@ -37,19 +38,18 @@ export function StationExplorer() {
 function Explorer({ stations }: { stations: readonly Station[] }) {
   // Which station is open, for the map, the list and the card alike. It outlives the view.
   const link = useLink();
-  const { container, map, show } = useMap(startOf(stations, link));
-  const drawn = map === "unavailable" ? null : map;
-  const view = useMapView(drawn);
-  useMapAddress(drawn);
+  const { container, map, failure, show } = useMap(() => startOf(stations, link.readNow()));
+  const view = useMapView(map);
+  useMapAddress(map);
   // Null until the map's code has loaded, so the list does not wait for it.
   const inView = stationsInView(stations, view?.bounds ?? null);
   const selected = stations.find((station) => station.id === link.stationId) ?? null;
-  const open = (stationId: string | null) => link.select(stationId, drawn?.getPosition() ?? null);
   const [room, setRoom] = useState<HTMLDivElement | null>(null);
   const returnFocus = useReturnFocus();
+  const positionNow = () => map?.getPosition() ?? null;
   const select = (station: Station, openedFrom: string) => {
     returnFocus.openedFrom(openedFrom);
-    open(station.id);
+    link.select(station.id, positionNow());
   };
   return (
     <>
@@ -63,7 +63,7 @@ function Explorer({ stations }: { stations: readonly Station[] }) {
           onSelect={select}
           container={container}
           map={map}
-          background={view?.background ?? null}
+          problem={mapProblem(failure, view?.background ?? null)}
         />
         <StationList
           stations={inView}
@@ -73,7 +73,7 @@ function Explorer({ stations }: { stations: readonly Station[] }) {
         />
         <StationCard
           station={selected}
-          onClose={() => open(null)}
+          onClose={() => link.select(null, positionNow())}
           room={room}
           returnFocus={returnFocus.target}
         />

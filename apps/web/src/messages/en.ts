@@ -22,6 +22,7 @@ export const en = {
       zoomOut: "Zoom out",
       backgroundMissing: "The map background can’t load.",
       unavailable: "This browser can’t show the map.",
+      notLoaded: "The map couldn’t load. Check your connection, then reload the page.",
     },
     list: {
       /** The heading of the list. `all` is for when there is no map to be in view of. */
@@ -68,6 +69,11 @@ export const en = {
     unknownStation: "Korsa doesn’t have the station this link points to.",
     credit: "Unverified stations © OpenStreetMap contributors",
     unreadable: "Korsa can’t read its station data.",
+  },
+  /** In the place of a page that can't show. */
+  page: {
+    notFound: "This page doesn’t exist.",
+    notLoaded: "This page couldn’t open. Check your connection, then try again.",
   },
   system: {
     title: "System status",

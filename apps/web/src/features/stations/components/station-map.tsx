@@ -1,8 +1,9 @@
 import type { RefObject } from "react";
 import { useTranslations } from "use-intl";
-import type { MapHandle, MapView } from "../../../lib/map.ts";
+import type { MapHandle } from "../../../lib/map.ts";
 import { useMapBackground } from "../hooks/use-map-background.effect.ts";
 import { useMapLabel } from "../hooks/use-map-label.effect.ts";
+import type { MapProblem } from "../model/map-problem.ts";
 import type { Station } from "../model/station.ts";
 import { StationPin } from "./station-pin.tsx";
 import { ZoomButtons } from "./zoom-buttons.tsx";
@@ -16,9 +17,17 @@ export type StationMapProps = {
   onSelect: (station: Station, pinId: string) => void;
   /** Where the map draws itself. */
   container: RefObject<HTMLDivElement | null>;
-  map: MapHandle | "unavailable" | null;
-  /** Null without a map. */
-  background: MapView["background"] | null;
+  map: MapHandle | null;
+  problem: MapProblem | null;
+};
+
+const INSTEAD_OF_MAP = "top-3 mx-3 rounded-md border border-line-strong bg-surface px-2.5 py-1.5";
+
+/** Pins stay in use without a background, so the line takes the place of the credits it misses. */
+const LOOK: Record<MapProblem, string> = {
+  notLoaded: INSTEAD_OF_MAP,
+  unavailable: INSTEAD_OF_MAP,
+  backgroundMissing: "bottom-0 border-t border-line bg-surface py-0.5",
 };
 
 /** The stations as pins on a map, and a line when the map or its background can't show. */
@@ -29,14 +38,11 @@ export function StationMap({
   onSelect,
   container,
   map,
-  background,
+  problem,
 }: StationMapProps) {
   const t = useTranslations("stations.map");
-  const drawn = map === "unavailable" ? null : map;
-  useMapBackground(drawn);
-  useMapLabel(drawn, t("canvas"));
-  const problem =
-    map === "unavailable" ? "unavailable" : background === "missing" ? "backgroundMissing" : null;
+  useMapBackground(map);
+  useMapLabel(map, t("canvas"));
 
   return (
     // `isolate`: the selected pin is over the other pins, not over the card.
@@ -44,12 +50,12 @@ export function StationMap({
       <section aria-label={t("label")} className="h-full">
         {/* MapLibre styles this element itself: size it, never position it. */}
         <div ref={container} className="h-full w-full" />
-        {drawn === null
+        {map === null
           ? null
           : stations.map((station) => (
               <StationPin
                 key={station.id}
-                map={drawn}
+                map={map}
                 station={station}
                 inView={inView.includes(station)}
                 selected={station.id === selectedId}
@@ -57,14 +63,12 @@ export function StationMap({
               />
             ))}
       </section>
-      {drawn === null ? null : <ZoomButtons map={drawn} />}
+      {map === null ? null : <ZoomButtons map={map} />}
       {/* Always there, so a screen reader announces the text when it arrives. */}
-      <output className="pointer-events-none absolute start-14 end-3 top-3 flex">
-        {problem === null ? null : (
-          <span className="rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-sm">
-            {t(problem)}
-          </span>
-        )}
+      <output
+        className={`pointer-events-none absolute inset-x-0 text-center text-sm ${problem === null ? "" : LOOK[problem]}`}
+      >
+        {problem === null ? null : t(problem)}
       </output>
     </div>
   );
