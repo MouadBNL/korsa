@@ -3,7 +3,15 @@
  * (src/test.ts): pins, area buttons and limits must work without it. Station names come from
  * research/grands-taxis/rabat-sale-temara.geojson.
  */
-import { boxOf, EDGES, pin, pins, pinsInView, stationMap } from "../src/station-map.ts";
+import {
+  boxOf,
+  EDGES,
+  pin,
+  pins,
+  pinsInView,
+  stationMap,
+  zoomUntilApart,
+} from "../src/station-map.ts";
 import { expect, test } from "../src/test.ts";
 
 // Movements jump instead of gliding, so an assertion never reads the map half way.
@@ -55,20 +63,7 @@ test("zooming in separates two stations that are close to each other", async ({ 
   await page.goto("/");
   const unnamed = pin(page, "Unnamed station near Avenue Ibn Rochd");
   const named = pin(page, "station des grands taxis");
-  const overlap = async () => {
-    const [a, b] = [await boxOf(unnamed), await boxOf(named)];
-    return Math.abs(a.x - b.x) < a.width && Math.abs(a.y - b.y) < a.height;
-  };
-  await expect(named).toBeInViewport();
-  expect(await overlap()).toBe(true);
-
-  // The wheel zooms around the pointer, so the two stay in view.
-  const { x, y, width, height } = await boxOf(named);
-  await page.mouse.move(x + width / 2, y + height / 2);
-  await expect(async () => {
-    await page.mouse.wheel(0, -300);
-    expect(await overlap()).toBe(false);
-  }).toPass({ intervals: [100] });
+  await zoomUntilApart(page, unnamed, named);
   await expect(pins(page)).toHaveCount(26);
   // Neither covers the other: each takes its own click.
   await unnamed.click();

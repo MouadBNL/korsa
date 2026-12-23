@@ -11,6 +11,9 @@ export type StationMapProps = {
   stations: readonly Station[];
   /** Those inside the visible part of the map. */
   inView: readonly Station[];
+  selectedId: string | null;
+  /** A pin was pressed: its station, and the pin's id. */
+  onSelect: (station: Station, pinId: string) => void;
   /** Where the map draws itself. */
   container: RefObject<HTMLDivElement | null>;
   map: MapHandle | "unavailable" | null;
@@ -19,7 +22,15 @@ export type StationMapProps = {
 };
 
 /** The stations as pins on a map, and a line when the map or its background can't show. */
-export function StationMap({ stations, inView, container, map, background }: StationMapProps) {
+export function StationMap({
+  stations,
+  inView,
+  selectedId,
+  onSelect,
+  container,
+  map,
+  background,
+}: StationMapProps) {
   const t = useTranslations("stations.map");
   const drawn = map === "unavailable" ? null : map;
   useMapBackground(drawn);
@@ -40,6 +51,8 @@ export function StationMap({ stations, inView, container, map, background }: Sta
                 map={drawn}
                 station={station}
                 inView={inView.includes(station)}
+                selected={station.id === selectedId}
+                onSelect={onSelect}
               />
             ))}
       </section>

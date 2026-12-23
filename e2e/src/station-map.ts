@@ -1,8 +1,8 @@
 /**
- * Finding the stations on the map, for the journeys. Station names come from
+ * Finding the stations on the map and in the list, for the journeys. Station names come from
  * research/grands-taxis/rabat-sale-temara.geojson.
  */
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /** The outermost stations of each area: when they are in view, so are the others. */
 export const EDGES = {
@@ -24,6 +24,28 @@ export const stationMap = (page: Page) => page.getByRole("region", { name: "Stat
 export const pins = (page: Page) => stationMap(page).getByRole("button");
 export const pin = (page: Page, name: string) =>
   stationMap(page).getByRole("button", { name, exact: true });
+
+/** The rows of the list, which holds the stations in view. */
+export const rows = (page: Page) =>
+  page.getByRole("list", { name: /^\d+ stations?( in view)?$/ }).getByRole("listitem");
+
+/** Zooms in around the second of two pins until neither covers the other. */
+export async function zoomUntilApart(page: Page, first: Locator, second: Locator) {
+  await expect(second).toBeInViewport();
+  expect(await overlap(first, second)).toBe(true);
+  // The wheel zooms around the pointer, so the two stay in view.
+  const { x, y, width, height } = await boxOf(second);
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await expect(async () => {
+    await page.mouse.wheel(0, -300);
+    expect(await overlap(first, second)).toBe(false);
+  }).toPass({ intervals: [100] });
+}
+
+async function overlap(first: Locator, second: Locator): Promise<boolean> {
+  const [a, b] = [await boxOf(first), await boxOf(second)];
+  return Math.abs(a.x - b.x) < a.width && Math.abs(a.y - b.y) < a.height;
+}
 
 /** How many of the pins are inside the map, not hidden past its edge. */
 export async function pinsInView(page: Page): Promise<number> {

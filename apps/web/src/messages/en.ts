@@ -37,6 +37,31 @@ export const en = {
       petit: "Petit taxi",
       unknown: "Unknown",
     },
+    /** What the source says about one station. An edit date is never a check: say "edited". */
+    card: {
+      close: "Close",
+      unverified: "Unverified: no rider has confirmed this station yet.",
+      name: {
+        ar: "Name in Arabic",
+        fr: "Name in French",
+      },
+      taxiType: "Taxi type",
+      type: {
+        grand: "Grand taxi, guessed from the name",
+        petit: "Petit taxi, guessed from the name",
+        unknown: "Unknown",
+      },
+      city: "City",
+      nearbyStreet: "Nearby street",
+      coordinates: "Coordinates",
+      position: "Position",
+      positionSource: {
+        point: "A point placed on the map",
+        areaCentre: "Approximate: the centre of an area",
+      },
+      editedOn: "Last edited in OpenStreetMap",
+      osmRecord: "See it in OpenStreetMap",
+    },
     unnamed: "Unnamed station",
     unnamedNear: "Unnamed station near {street}",
     credit: "Unverified stations © OpenStreetMap contributors",

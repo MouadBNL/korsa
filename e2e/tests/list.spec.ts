@@ -3,14 +3,21 @@
  * research/grands-taxis/rabat-sale-temara.geojson.
  */
 import type { Page } from "@playwright/test";
-import { boxOf, EDGES, namesOnMap, pin, pins, pinsInView, stationMap } from "../src/station-map.ts";
+import {
+  boxOf,
+  EDGES,
+  namesOnMap,
+  pin,
+  pins,
+  pinsInView,
+  rows,
+  stationMap,
+} from "../src/station-map.ts";
 import { expect, test } from "../src/test.ts";
 
 // Movements jump instead of gliding, so an assertion never reads the map half way.
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
-const rows = (page: Page) =>
-  page.getByRole("list", { name: /^\d+ stations?( in view)?$/ }).getByRole("listitem");
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 
 /** The list holds the stations a person can see on the map, and no other. */
