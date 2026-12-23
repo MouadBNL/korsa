@@ -7,6 +7,7 @@ export const fr: typeof en = {
   },
   system: {
     title: "État du système",
+    backToMap: "Retour à la carte",
     healthy: "L’API fonctionne.",
     serverTime: "Heure du serveur : {time}",
     checkAgain: "Vérifier à nouveau",

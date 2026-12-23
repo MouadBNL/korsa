@@ -1,27 +1,21 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
 import { LanguageSwitcher } from "../features/language/index.ts";
-import { healthQuery, SystemStatus } from "../features/system/index.ts";
-import { ThemePicker } from "../features/theme/index.ts";
 
-/** `/`: whether the API is up, the theme and the language. Routes compose features; they hold no logic. */
-export const Route = createFileRoute("/")({
-  // Starts the request on hover or navigation without holding the render: the page shows a
-  // skeleton until it answers.
-  loader: ({ context }) => {
-    void context.queryClient.prefetchQuery(healthQuery);
-  },
-  component: Home,
-});
+/** `/`: the stations of the pilot area on a map. */
+export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
+  const t = useTranslations("system");
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-8 p-8">
-      <header className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Korsa</h1>
+    <main className="flex h-dvh flex-col">
+      <header className="flex items-center gap-4 px-4 py-2">
+        <h1 className="text-xl font-semibold">Korsa</h1>
+        <Link to="/system" className="ms-auto text-sm text-fg-muted hover:text-fg">
+          {t("title")}
+        </Link>
         <LanguageSwitcher />
       </header>
-      <SystemStatus />
-      <ThemePicker />
     </main>
   );
 }

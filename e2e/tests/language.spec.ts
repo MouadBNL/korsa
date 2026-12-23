@@ -2,13 +2,13 @@
  * Reading Korsa in English or French: the first visit follows the browser, the switcher changes
  * every text at once (a failure message and the time included) and the choice survives a reload.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../src/test.ts";
 
 test.describe("a browser set to French", () => {
   test.use({ locale: "fr-MA" });
 
   test("opens Korsa in French, with French times", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/system");
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
     const status = page.getByRole("region", { name: "État du système" }).getByRole("status");
     await expect(status).toHaveText(/L’API fonctionne\..*Heure du serveur : \d\d:\d\d:\d\d$/);
@@ -20,7 +20,7 @@ test.describe("a browser set to neither English nor French", () => {
   test.use({ locale: "de-DE" });
 
   test("opens Korsa in English", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/system");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     const status = page.getByRole("region", { name: "System status" }).getByRole("status");
     await expect(status).toHaveText(/Server time \d?\d:\d\d:\d\d [AP]M$/);
@@ -34,12 +34,11 @@ test.describe("at phone width", () => {
     page,
   }) => {
     await page.route("**/rpc/**", (route) => route.abort());
-    await page.goto("/");
+    await page.goto("/system");
     await expect(page.getByText("The API does not answer.")).toBeVisible();
 
     const french = page.getByRole("button", { name: "Français" });
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
+    for (const _ of ["back to the map", "English", "Français"]) await page.keyboard.press("Tab");
     await expect(french).toBeFocused();
     await page.keyboard.press("Enter");
 

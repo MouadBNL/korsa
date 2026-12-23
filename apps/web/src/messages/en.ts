@@ -8,6 +8,7 @@ export const en = {
   },
   system: {
     title: "System status",
+    backToMap: "Back to the map",
     healthy: "The API is healthy.",
     serverTime: "Server time {time}",
     checkAgain: "Check again",
