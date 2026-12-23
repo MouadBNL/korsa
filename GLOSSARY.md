@@ -6,8 +6,13 @@ First draft: change a definition here as soon as we agree on a better one.
 ## Places
 
 **Station**:
-A physical place where grand taxis gather. One station can hold several **Queues**.
+A physical place where taxis gather, grand or petit. One station can hold several **Queues**.
 _Avoid_: Stand, stop, terminal
+
+**Taxi type**:
+Which taxis a **Station** serves: grand, petit or unknown. A type guessed from the **Station**'s
+name stays **Unverified**.
+_Avoid_: Name hint, category
 
 **Queue**:
 The spot within or near a **Station** where riders board for a particular destination.
