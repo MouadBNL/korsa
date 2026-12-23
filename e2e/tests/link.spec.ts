@@ -155,24 +155,34 @@ test("going back while the map still glides brings the earlier view back", async
   const [rabat, address] = [await places(page), page.url()];
   await rowButton(page, KAMRA).click();
   await expect(card(page, KAMRA)).toBeVisible();
-  const gliding = page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        const canvas = document.querySelector("canvas");
-        canvas?.addEventListener("keydown", () => setTimeout(resolve, 60), { once: true });
-        canvas?.dispatchEvent(
-          new KeyboardEvent("keydown", { key: "ArrowLeft", keyCode: 37, bubbles: true }),
-        );
-      }),
-  );
-  await gliding;
+  const opened = page.url();
+  await press(page, "Témara");
+  await expect.poll(async () => (await places(page))[0]).not.toBeCloseTo(rabat[0] ?? 0, -1);
+  // The address follows when the glide ends: it is still under way.
+  expect(page.url()).toBe(opened);
   await page.goBack();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expectPlaces(page, rabat);
   // Long enough for the glide to have ended, had it gone on.
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(2000);
   await expectPlaces(page, rabat);
   expect(page.url()).toBe(address);
+  await context.close();
+});
+
+test("leaving while the map still glides does not come back to the map", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "no-preference" });
+  const page = await context.newPage();
+  await open(page, "/");
+  // Its page waits for its code, so the map is still there when it ends its glide.
+  await page.route(/\/system-[^/]*\.js$/, async (route) => {
+    await page.waitForTimeout(2500);
+    await route.continue();
+  });
+  await press(page, "Témara");
+  await page.getByRole("link", { name: "System status" }).click();
+  await expect(page.getByRole("heading", { name: "System status" })).toBeVisible();
+  await expect(page).toHaveURL(/\/system$/);
   await context.close();
 });
 
@@ -258,23 +268,29 @@ test("the same link reads in the language of whoever opens it", async ({ page, b
   await context.close();
 });
 
-test("a window that changes size keeps its address", async ({ page }) => {
-  await open(page, `/?lat=33.9851&lng=-6.8517&z=13&station=${KAMRA_ID}`);
-  const address = page.url();
-  for (const viewport of [
-    { width: 390, height: 664 },
-    { width: 1600, height: 1000 },
-    { width: 1280, height: 720 },
-  ]) {
-    await page.setViewportSize(viewport);
-    await expect
-      .poll(async () => (await boxOf(stationMap(page))).width)
-      .toBe(viewport.width < 640 ? viewport.width : viewport.width - 320);
-    // The map follows its box a moment later.
-    await page.waitForTimeout(300);
-    expect(page.url()).toBe(address);
-  }
-  await expect(card(page, KAMRA)).toBeVisible();
+test.describe("in a window that changes size", () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test("the address stays, and the map returns to it", async ({ page }) => {
+    // The whole pilot area: a wide window can't show it from this far, so the map has to zoom in.
+    await open(page, `/?lat=33.9851&lng=-6.8517&z=9&station=${KAMRA_ID}`);
+    const [before, address] = [await places(page), page.url()];
+    expect(address).toContain("z=9&");
+    for (const viewport of [
+      { width: 1600, height: 1000 },
+      { width: 390, height: 664 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expect
+        .poll(async () => (await boxOf(stationMap(page))).width)
+        .toBe(viewport.width < 640 ? viewport.width : viewport.width - 320);
+      // The map follows its box a moment later.
+      await settled(page);
+      expect(page.url()).toBe(address);
+      await expect(card(page, KAMRA)).toBeVisible();
+    }
+    await expectPlaces(page, before);
+  });
 });
 
 test("Back returns to the station from the system page and from OpenStreetMap", async ({
