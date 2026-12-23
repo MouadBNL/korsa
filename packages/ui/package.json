@@ -18,6 +18,7 @@
   "dependencies": {
     "@base-ui/react": "catalog:",
     "@fontsource-variable/inter": "catalog:",
+    "lucide-react": "catalog:",
     "tailwind-variants": "catalog:"
   },
   "devDependencies": {
