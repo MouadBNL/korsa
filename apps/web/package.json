@@ -22,8 +22,10 @@
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "lucide-react": "catalog:",
+    "maplibre-gl": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "use-intl": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

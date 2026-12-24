@@ -11,8 +11,9 @@ add when the product needs them. The step-by-step recipe for a feature is in
 
 ```
 apps/web/src/
-  main.tsx              applies the theme, creates the QueryClient and router, renders
+  main.tsx              applies the theme and language, creates the QueryClient and router, renders
   router.tsx            createRouter: preloading, pending timings, providers
+  page-problem.tsx      in the place of a page that does not exist or did not load, for the router
   routes/               file routes: compose features, declare guards and loaders, nothing else
   features/<name>/
     index.ts            the feature's public API; other features and routes import only this
@@ -20,16 +21,20 @@ apps/web/src/
     hooks/              stateful logic (useActionState, useSyncExternalStore, router/query wiring)
     model/              pure logic: plain functions over plain data, tested without a DOM
     api/                data access: query options, oRPC calls, localStorage
-  lib/                  cross-feature plumbing: oRPC client (orpc.ts), failure types
-                        (api-failure.ts), QueryClient, providers, adapters
+  messages/             the interface text: en.ts, and fr.ts typed from it ("Interface text")
+  env.ts                the build's settings (import.meta.env), validated; nothing else reads them
+  lib/                  cross-feature plumbing: oRPC client (orpc.ts), the map ("The map"), failure types
+                        (api-failure.ts), stored preferences, QueryClient, providers, adapters
   testing/              test helpers: renderWithApp, rpcOutput / rpcError
 packages/ui/src/        the design system: tokens (styles.css) and primitives on Base UI
 ```
 
-Two features exist: `features/system` (the API's health on the index route: `api/`, `model/`,
-`components/` and their tests) and `features/theme` (the light, dark or system preference, an
-external store read with `useSyncExternalStore` in `hooks/use-theme-preference.ts`). Copy
-`features/system` for the first real one.
+Four features exist: `features/stations` (the map, the list and the card on the index route), `features/system` (the API's
+health on `/system`: `api/`, `model/`, `components/` and their tests), `features/theme` (the light, dark or system preference) and
+`features/language` (English or French, the text provider and the switcher). The two preferences are
+external stores built with `lib/stored-preference.ts` and read with `useSyncExternalStore` in
+`hooks/`. Copy `features/system` for one that reads the API, and
+`features/stations` for a screen with its state in the address.
 
 | Rule                                                                       | Enforced by                                                     |
 | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -96,22 +101,24 @@ After adding or renaming a route run `vp -C apps/web run routes` (the dev server
 
 A component renders props and wires events. Anything else moves out:
 
-| It is...                                          | It goes in    | Example                                         |
-| ------------------------------------------------- | ------------- | ----------------------------------------------- |
-| a calculation, a validation, a decision, a format | `model/`      | `parseThemePreference`, `describeHealthFailure` |
-| state that outlives a render, or React wiring     | `hooks/`      | `useThemePreference`, a form's action           |
-| a request, storage, anything that leaves the page | `api/`        | `healthQuery`, `theme-preference.ts`            |
-| markup and event wiring                           | `components/` | `SystemStatus`                                  |
+| It is...                                          | It goes in    | Example                                        |
+| ------------------------------------------------- | ------------- | ---------------------------------------------- |
+| a calculation, a validation, a decision           | `model/`      | `parseThemePreference`, `healthFailureMessage` |
+| text a person reads                               | `messages/`   | `system.checkAgain` in `en.ts` and `fr.ts`     |
+| state that outlives a render, or React wiring     | `hooks/`      | `useThemePreference`, a form's action          |
+| a request, storage, anything that leaves the page | `api/`        | `healthQuery`, `theme-preference.ts`           |
+| markup and event wiring                           | `components/` | `SystemStatus`                                 |
 
 ```tsx
 // Good: the component only renders; the hook owns the action, model/ the validation.
 export function NewNoteForm() {
+  const t = useTranslations("notes");
   const [state, formAction, pending] = useCreateNote();
   return (
     <form action={formAction}>
       ...
       <Button type="submit" variant="primary" pending={pending}>
-        {pending ? "Saving…" : "Save note"}
+        {pending ? t("saving") : t("save")}
       </Button>
     </form>
   );
@@ -152,7 +159,7 @@ useEffect(() => setOthers(build(current)), [current]); // also fails repo/no-eff
 
 | State                                  | Home                                                | Example                                    |
 | -------------------------------------- | --------------------------------------------------- | ------------------------------------------ |
-| What the user is looking at, shareable | The URL: path params, `validateSearch` params       | a filter, a selected tab                   |
+| What the user is looking at, shareable | The URL: path params, `validateSearch` params       | the open station, the map position         |
 | Server data                            | TanStack Query cache                                | `healthQuery`                              |
 | Facts every route below needs          | Router context, set in `beforeLoad`                 | the session, once there is one             |
 | A value owned outside React            | `useSyncExternalStore` over a small store in `api/` | theme preference (localStorage + `<html>`) |
@@ -184,21 +191,23 @@ The only legitimate use is **synchronising with an external system**: something 
 and not data you can fetch. Subscribing to the keyboard, a WebSocket, a third-party widget, the
 document title, a `ResizeObserver` you cannot replace with CSS. Put it in
 `features/<name>/hooks/use-<what>.effect.ts`, one hook per file, and call it from a component.
-There are none yet.
+`features/stations/hooks/` has the first ones: they
+open the map, hand it its background, its label and its pins, and keep the address and the map in
+step.
 
 Before writing one, check this table:
 
-| You want to...                                     | Do this instead                                           |
-| -------------------------------------------------- | --------------------------------------------------------- |
-| compute a value from props/state                   | compute it during render                                  |
-| react to a click, a submit, a keypress in a field  | do it in the event handler (or the form action)           |
-| fetch data when a page opens                       | a route `loader` + TanStack Query (`api/` query options)  |
-| fetch data when an input changes                   | `useQuery` with the input in the key                      |
-| redirect when signed out                           | the route's `beforeLoad`                                  |
-| read a browser/global store (storage, media query) | `useSyncExternalStore` (see `use-theme-preference.ts`)    |
-| reset state when a prop changes                    | a `key` on the component                                  |
-| notify a parent of a change                        | call the parent's callback in the same handler            |
-| run something once at startup                      | module scope or `main.tsx` (see `applyThemePreference()`) |
+| You want to...                                     | Do this instead                                            |
+| -------------------------------------------------- | ---------------------------------------------------------- |
+| compute a value from props/state                   | compute it during render                                   |
+| react to a click, a submit, a keypress in a field  | do it in the event handler (or the form action)            |
+| fetch data when a page opens                       | a route `loader` + TanStack Query (`api/` query options)   |
+| fetch data when an input changes                   | `useQuery` with the input in the key                       |
+| redirect when signed out                           | the route's `beforeLoad`                                   |
+| read a browser/global store (storage, media query) | `useSyncExternalStore` (see `use-theme-preference.ts`)     |
+| reset state when a prop changes                    | a `key` on the component                                   |
+| notify a parent of a change                        | call the parent's callback in the same handler             |
+| run something once at startup                      | module scope or `main.tsx` (see `themePreference.apply()`) |
 
 `react/set-state-in-effect` **[check]** also rejects the classic "set state in an effect" pattern
 inside the files where effects are allowed.
@@ -236,7 +245,7 @@ the layout does not jump.
   options; the component reads the same options with `useQuery`/`useSuspenseQuery`.
 
   ```ts
-  // Start the request, do not block the navigation (the index route does this for health):
+  // Start the request, do not block the navigation (`/system` does this for health):
   loader: ({ context }) => { void context.queryClient.prefetchQuery(healthQuery); },
   // For data the page cannot render without, block instead:
   loader: ({ context }) => context.queryClient.ensureQueryData(thingQuery(id)),
@@ -269,11 +278,11 @@ There is no form yet and no form primitives in `packages/ui` (no `Form`, `Field`
 pattern, whatever the primitives:
 
 ```tsx
-// model/notes.ts: one validator, on the contract's own schema; the messages are worded here.
+// model/notes.ts: one validator, on the contract's own schema; it names the message to show.
 export function validateNewNote(fields: NoteFields): Result<NoteFields, Invalid> {
   const parsed = NewNote.safeParse(fields); // NewNote from @korsa/contracts
   if (parsed.success) return ok(parsed.data);
-  ...map each issue to a sentence per field ("Enter a title.")
+  ...map each issue to a message key per field ("titleMissing")
 }
 
 // hooks/use-create-note.ts: the action validates, calls api/, and returns the next form state.
@@ -289,19 +298,19 @@ return useActionState(async (_previous: NewNoteState, data: FormData) => {
 
 // components/new-note-form.tsx: errors as values, the label tied to its input.
 <form action={formAction}>
-  <label htmlFor={`${id}-title`}>Title</label>
+  <label htmlFor={`${id}-title`}>{t("title")}</label>
   <Input id={`${id}-title`} name="title" defaultValue={state.values.title}
     invalid={state.errors.title !== undefined} aria-describedby={...} />
-  {state.errors.title === undefined ? null : <p id={...}>{state.errors.title}</p>}
-  {state.formError === null ? null : <p role="alert">{state.formError}</p>}
+  {state.errors.title === undefined ? null : <p id={...}>{t(`error.${state.errors.title}`)}</p>}
+  {state.formError === null ? null : <p role="alert">{t(`failure.${state.formError}`)}</p>}
 ```
 
 - One validator: the `model/` function. Do not add native constraints (`required`,
   `type="email"`, `minLength`): the browser would run its check first and show its message
   instead of ours. Use `inputMode` and `autoComplete` for the keyboard and autofill.
 - Bounds come from the contract: a field the API takes is checked with the contract's own Zod
-  schema (imported from `@korsa/contracts`, exported from its `index.ts`), with the messages
-  worded in `model/`. Never restate a length or a pattern on the web: it drifts from the server's.
+  schema (imported from `@korsa/contracts`, exported from its `index.ts`), with the message
+  chosen in `model/` and worded in `src/messages`. Never restate a length or a pattern on the web: it drifts from the server's.
 - A refusal the user fixes on one field (a taken title) goes under that field; any other failure
   of the request goes above the submit button, `role="alert"`.
 - Echo submitted values back through `defaultValue` so a failed attempt keeps what was typed.
@@ -321,16 +330,53 @@ The client follows `docs/errors.md`: failures are values, typed from the contrac
 - A query's `queryFn` converts that `Result` at one adapter, `unwrapForQuery`
   (`lib/query.adapter.ts`); the failure comes back as `query.error`, typed by the query options'
   second type argument (`queryOptions<Note[], ListFailure>`).
-- Every failure is worded once, in the feature's `model/`, with a `Record` over the reason or
-  type union (`features/system/model/health.ts`): a reason added in the contract does not compile
-  until it has a sentence.
-- A loader or `beforeLoad` failure renders the route's `errorComponent`.
+- The feature's `model/` picks the message of every failure, with a `Record` over the reason or type
+  union (`features/system/model/health.ts`): a reason added in the contract does not compile until
+  it has a message. The component words it (see "Interface text").
+- A loader or `beforeLoad` failure, a page whose code did not download and a defect while rendering
+  show `PageProblem` (`router.tsx`), unless the route has its own `errorComponent`. An address that
+  does not exist shows it too.
 - Redirects are control flow, not errors: decide with a pure function, then redirect. TanStack
   Router redirects by throwing, so the throw goes in a `lib/redirect.adapter.ts` when the first
   guard needs it.
 - Where to show what: next to the field (validation, a refusal about that field), above the
   submit button (the request failed), a toast (an action without a form failed), the error
   component (the page could not load).
+
+## Interface text
+
+Korsa speaks English and French (Arabic is planned), through
+[use-intl](https://next-intl.dev/docs/environments/core-library).
+
+- **Every text a person reads is in `src/messages/`**, accessible names (`aria-label`) included: one
+  group per feature in `en.ts`, the same keys in `fr.ts`. No text in JSX, `model/`, `hooks/` or
+  `api/`. `fr` is typed from `en`, so a missing or leftover translation does not compile
+  **[check]**; `messages.test.ts` compares their arguments **[check]**.
+- **Components word it**: `const t = useTranslations("system")`, then `t("checkAgain")`. A key that
+  does not exist does not compile **[check]**.
+- **`model/` decides which message, never its words.** It may not import a translation library, so
+  it returns a key from a union it declares, and the component words it:
+
+  ```tsx
+  // model/health.ts
+  type HealthMessage = "restarting" | "databaseUnavailable" | "unreachable" | "notUnderstood";
+  export function healthFailureMessage(failure: HealthFailure): HealthMessage { ... }
+
+  // components/system-status.tsx
+  <span>{t(`failure.${healthFailureMessage(health.error)}`)}</span>
+  ```
+
+- **Whole sentences, with arguments**: `t("serverTime", { time })` for `"Server time {time}"`, never
+  pieces joined in JSX. Counts use ICU plurals: `"{count, plural, one {# note} other {# notes}}"`.
+  The compiler does not check that you pass the arguments: look at the screen.
+- **Dates, times and numbers** go through `useFormatter()`, which follows the current language;
+  never `toLocaleString()`. The exception is a station's coordinates (`coordinatesOf`): always with
+  dots, the way map apps read them when pasted.
+- **Data is not interface text**: names from a source are shown as the source has them. Neither are
+  the names of the languages in the switcher (`language-switcher.tsx`): each is in its own words
+  whatever the current one, so there is nothing to translate.
+- `packages/ui` holds no text: it takes labels through props.
+- Mouad reviews new French text: list it in the handoff.
 
 ## Design system (`packages/ui`)
 
@@ -342,10 +388,14 @@ The client follows `docs/errors.md`: failures are values, typed from the contrac
   Tailwind's palette is switched off, and arbitrary values that hard-code a colour or a length
   (`w-[13px]`, `bg-[#fff]`, `style={{ color: "#fff" }}`) are rejected. If the design needs a value that does not exist, add a token. Read `styles.css`
   for the current list; it is the source of truth. The rule does not read `.css` files or numeric
-  inline styles: keep raw values out of those by hand.
+  inline styles: keep raw values out of those by hand. A colour that MapLibre paints with
+  (`LIGHT_LABEL` in `lib/draw-background.ts`) is the exception: it draws on a canvas, where CSS
+  variables do not reach, over a background that has colours of its own.
 - **Dark and light** come from `light-dark()` in each token, so components never write `dark:`.
   The theme follows the OS unless the user picks one (`<html data-theme>`, `features/theme`).
-- **Use the primitives** exported from `@korsa/ui` (`packages/ui/src/index.ts`: `Button`,
+- **Start and end, not left and right**, so layouts can mirror for Arabic: `ms-auto`, `pe-4`,
+  `start-0`, `text-start`, `border-e`, not `ml-auto`, `pr-4`, `left-0`, `text-left`, `border-r`.
+- **Use the primitives** exported from `@korsa/ui` (`packages/ui/src/index.ts`: `Button`, `Drawer`,
   `RadioGroup`, `RadioCard`, `Skeleton`) instead of styling raw elements. Inside `packages/ui`,
   merge classes through the `tv()` recipe's `className` argument (or `cn` from
   `tailwind-variants`, tested with the tokens in `packages/ui/src/cn.test.ts`). It keeps
@@ -355,6 +405,43 @@ The client follows `docs/errors.md`: failures are values, typed from the contrac
 - **Icons: lucide-react only.** Icons are decorative: put the meaning in text or a label and pass
   `aria-hidden`. Size comes from the parent; standalone, use `className="size-4"`. Stroke width
   stays at the default.
+
+## The map
+
+MapLibre sits behind `lib/map.ts`: a `MapHandle` with the few things we ask of a map, and a
+`MapView` (visible area, position, state of the background) read with `useSyncExternalStore`. Add to
+the handle what a screen needs next. No other file imports `maplibre-gl`, except
+`lib/draw-background.ts` for its types: the part of `lib/map.ts` that loads the background.
+
+- **It loads on its own.** Only `lib/open-map.ts` imports `lib/map.ts`, through `import()`, and only
+  types come from it elsewhere. An ordinary import would put 1 MB in front of every screen.
+- **A pin is a `<button>`** rendered into a marker's element, so it is React like the rest. Style the
+  button, not the element: MapLibre writes its `transform` and `opacity`. The one exception is the
+  `z-index` that raises the selected pin: pins stack by element, so only there does it work
+  (`hooks/use-marker.effect.ts`).
+- **It needs some height.** `show()` keeps room around the pins (`lib/map-room.ts`: less on a low map),
+  and MapLibre moves nothing when that does not fit. The index route has a minimum height for this:
+  check a short screen (390 x 664, and 568 x 320) when you put something next to the map.
+- **The address says where it is and which station is open** (`features/stations/model/link.ts` reads
+  and writes it, broken links included). A movement replaces the current step of the history when it
+  ends; opening or closing a station adds one. The map goes where the address says only on Back and
+  Forward (`hooks/use-map-address.effect.ts`): following every change makes the two chase each other.
+  Another size of the window is not a movement, and does not touch the address. The map reads the
+  address when it opens, not before: its code takes a while, and the rider may have gone back.
+- **Navigate with `resetScroll: false`** from the map, or the router scrolls the page to the top.
+- **Never wait for the background.** Pins and movement work without it. `lib/map-background.ts`
+  decides when it counts as missing: its style failed, or something failed and none of it is in view.
+  It is asked for again when the connection returns, and at most every 5 seconds when the map moves.
+  While the browser has taken the drawing away (a lost WebGL context), the map jumps instead of
+  gliding, and dragging it does nothing.
+- **Keep the bottom of the map free**: the credits are there, or the line that says the background is
+  missing. `lib/map-room.ts` keeps the pins of an area above it.
+- **MapLibre's CSS beats Tailwind** (it is in no layer): size the map's element with `h-full w-full`,
+  never `absolute`, and put what covers the map next to that element, not in it. The map's box is
+  `isolate`, so a raised pin stays under what covers the map.
+- **Its background is the only outside service**, configured in `.env` (`.env.example`). It sees
+  visitors' IP addresses and where they look. The journeys block it, so check it by eye, in the light
+  and dark themes.
 
 ## Accessibility baseline
 
@@ -378,8 +465,15 @@ The client follows `docs/errors.md`: failures are values, typed from the contrac
 The app should work down to a phone's width (about 390px) without a horizontal page scroll.
 Inside a page, prefer a container query (`@container` and `@lg:...`) where the room depends on
 the column rather than on the viewport. Lists keep their row height and drop secondary columns
-as their container narrows. A sidebar becomes a modal drawer below `md`: focus moves into it and
-back to its button when it closes, the page behind is inert, Escape and the backdrop close it.
+as their container narrows.
+
+- **Navigation in a sidebar** becomes a modal drawer below `md`: focus moves into it and back to its
+  button when it closes, the page behind is inert, Escape and the backdrop close it.
+- **Details of something on the page** (a station's card) are never modal: use `Drawer` from
+  `@korsa/ui`. It covers the list, never the map: from the bottom below `sm`, as a panel at the end side
+  above. From `xl` it opens next to the list, over the map. The page stays in use, a click outside doesn't close it, Escape does. Say where the focus goes back to
+  (`returnFocus`): the button that opened it may be gone by then. `Drawer` floats over the element
+  given as `room`, so opening it never resizes the map.
 
 ## Tests
 
@@ -411,7 +505,7 @@ the library:
    another does not compile.
 5. **Show the outcome as a `Result`**: the hook awaits the action as a `Result` whose error is
    typed from the contract; a button shows a toast, a form puts it on a field, both with the
-   sentence from the one place every reason is worded.
+   message from the one place every reason has one.
 6. **What the server assigns** (a sequence number, a slug) is not guessed: show a placeholder
    until it answers.
 7. **Test against a fake transport**: a real oRPC client whose link calls test handlers, so the
@@ -433,11 +527,11 @@ function, through the current user's access snapshot:
    reason when they can (focusable, the reason as tooltip and `aria-description`).
 3. **A value some may edit** is not "disabled": pick the editor or the read-only rendering with
    `useCan(...).allowed`.
-4. **Every deny reason has one sentence**, in a `Record` over the reason union in a `model/`
+4. **Every deny reason has one message**, in a `Record` over the reason union in a `model/`
    file, also used when the server answers `FORBIDDEN`. A new reason does not compile until it
-   is worded.
+   has one.
 5. **The UI never relies on its own check**: the API enforces every rule again. A gate that was
-   stale shows the server's refusal with the same sentence.
+   stale shows the server's refusal with the same message.
 6. If the product has limits beyond permission (a quota), they are the second question of the
    same hook, asked after the permission, so a control cannot skip either or ask them in the
    wrong order.

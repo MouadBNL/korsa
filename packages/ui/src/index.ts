@@ -4,6 +4,8 @@
  * data access. Add a primitive in a file of its own, with its test, and export it here.
  */
 export { Button, type ButtonProps } from "./button.tsx";
+/** Details beside a page that stays in use; on a narrow screen they rise from the bottom. */
+export { Drawer, type DrawerProps } from "./drawer.tsx";
 /** One of a few options, as cards, each with an optional line that explains it. */
 export {
   RadioCard,

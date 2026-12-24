@@ -50,7 +50,13 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     const apiEnv = childEnv({ ...database, API_PORT: String(env.E2E_API_PORT) });
     const outDir = path.join(runDir, "web");
 
-    await build({ root: WEB_DIR, logLevel: "error", build: { outDir, emptyOutDir: true } });
+    await build({
+      root: WEB_DIR,
+      logLevel: "error",
+      // A developer's VITE_* settings must not end up in the build under test.
+      envDir: false,
+      build: { outDir, emptyOutDir: true },
+    });
 
     const api = spawnNode(["src/main.ts"], apiEnv);
     cleanups.push(() => stop(api));

@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import { renderWithApp } from "../../../testing/render-with-app.tsx";
 import { ThemePicker } from "./theme-picker.tsx";
 
 afterEach(() => {
@@ -10,7 +11,7 @@ afterEach(() => {
 
 describe("ThemePicker", () => {
   it("follows the system until a theme is picked, then pins and remembers it", async () => {
-    render(<ThemePicker />);
+    await renderWithApp(<ThemePicker />);
     expect(screen.getByRole("radio", { name: "System" }).getAttribute("aria-checked")).toBe("true");
 
     await userEvent.click(screen.getByRole("radio", { name: "Dark" }));
@@ -22,7 +23,7 @@ describe("ThemePicker", () => {
 
   it("removes the pin when System is picked again", async () => {
     window.localStorage.setItem("app:theme", "light");
-    render(<ThemePicker />);
+    await renderWithApp(<ThemePicker />);
 
     await userEvent.click(screen.getByRole("radio", { name: "System" }));
 
