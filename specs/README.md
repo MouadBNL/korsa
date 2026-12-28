@@ -7,7 +7,7 @@ Each phase is one independently demonstrable change, specified in a GitHub issue
 | Phase                                                                 | What you can try at the end                                        |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | [01 · Pilot map](https://github.com/MouadBNL/korsa/issues/1)          | Inspect all 26 candidate taxi stands in a browser.                 |
-| [02 · Station API](https://github.com/MouadBNL/korsa/issues/2)        | Import the points twice and see the same map backed by PostGIS.    |
+| [02 · Station API](https://github.com/MouadBNL/korsa/issues/2)        | Seed the stations twice and see the same map backed by PostGIS.    |
 | [03 · Walking access](https://github.com/MouadBNL/korsa/issues/3)     | Compare the walks to two pins across a railway.                    |
 | [04 · Local search](https://github.com/MouadBNL/korsa/issues/4)       | Find the same place using Arabic, French or Darija.                |
 | [05 · New places](https://github.com/MouadBNL/korsa/issues/5)         | Sign in and pin a missing queue.                                   |

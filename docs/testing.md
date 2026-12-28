@@ -51,7 +51,7 @@ override that switches it off, a boundary whose path was renamed, a rule removed
 during a refactor. The rule's own tests pass in all of these cases, because they test the rule,
 not the config. The canary tests the config.
 
-`tools/canary` holds one case per convention the docs claim a lint rule enforces (48 today, 169
+`tools/canary` holds one case per convention the docs claim a lint rule enforces (48 today, 172
 samples). A case (`tools/canary/src/case.ts`) is the convention in words, where `vite.config.ts`
 configures it, and inline samples: `fires(path, code, ...rules)` must report exactly those rule
 ids, `passes(path, code)` must report nothing (a path the config exempts). Each sample's `path`

@@ -17,9 +17,13 @@ server and no Docker: the API runs on PGlite (Postgres 19 with PostGIS, in proce
 
 ```sh
 vp install     # dependencies, and the pre-commit hook
+pnpm db:seed   # fills the database with the 26 stations; once per checkout
 pnpm check     # format, lint, types, boundaries, tests, dead code, duplicates
 pnpm dev       # web on http://localhost:5173, API on :3001
 ```
+
+`pnpm db:seed` is safe to run again: it never changes or deletes a station. Stop `pnpm dev` before
+you run it ([why](docs/backend.md#seeding)).
 
 `pnpm e2e` runs the browser journeys and needs Playwright's Chromium once:
 `pnpm -C e2e exec playwright install chromium`. Ports, `DATABASE_URL` and the

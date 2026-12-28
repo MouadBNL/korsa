@@ -13,6 +13,8 @@ apps/
     src/app.ts              createApp(deps): oRPC on /rpc, a 500 for defects
     src/router.ts           root router: { system: systemRouter, ... }
     src/context.ts          Deps (db, now, lifecycle) and the per-request Context
+    src/startup.ts          openDatabase(): what main.ts and seed.ts both do first
+    src/seed.ts             `pnpm db:seed` (docs/backend.md, "Seeding")
     src/errors.ts           the errors every service shares, mapped by `respond`
     src/orpc/               implementer.ts (`os`), procedures.ts (`respond`), result.adapter.ts
     src/modules/<name>/     one folder per feature; index.ts is its public API (docs/backend.md)
@@ -30,8 +32,9 @@ apps/
 packages/
   ui/                       @korsa/ui: design tokens (src/styles.css) + Base UI primitives
   result/                   @korsa/result: Result type, ok/err, fromThrowable/fromPromise
+  domain/                   @korsa/domain: what a station is, as Zod schemas
   contracts/                @korsa/contracts: Zod schemas + the oRPC contract + shared errors
-  db/                       @korsa/db: createDb(), tryQuery, schema/ (no tables), migrations/ (PostGIS), ./testing
+  db/                       @korsa/db: createDb(), tryQuery, schema/ (tables), migrations/, seeders/, ./testing
 tools/
   oxlint-plugin/            @korsa/oxlint-plugin: the repo's lint rules (repo/*)
   canary/                   @korsa/canary: lints violating samples with the root config (docs/testing.md)
@@ -60,6 +63,7 @@ their `.ts` extension.
 | `apps/web` must not import `apps/api` or `packages/db`                                          | `repo/boundaries` (zones)                                                      |
 | `packages/*` must not import `apps/*`                                                           | `repo/boundaries` (zones)                                                      |
 | `packages/result`: no npm imports                                                               | `repo/boundaries` (externals, `PURE_PACKAGES`), `"types": []`                  |
+| `packages/domain`: only `zod`                                                                   | `repo/boundaries` (externals, `PURE_PACKAGES`), `"types": []`                  |
 | `packages/contracts`: only `zod`, `@orpc/contract`                                              | `repo/boundaries` (externals, `PURE_PACKAGES`), `"types": []`                  |
 | `apps/api/src/modules/<x>` imported only via `modules/<x>/index.ts`                             | `repo/boundaries` (modules)                                                    |
 | `apps/web/src/features/<x>` imported only via its `index.ts`                                    | `repo/boundaries` (modules)                                                    |
@@ -101,14 +105,15 @@ missing). `docs/errors.md` has "Recipe: a contract error" and "Recipe: a shared 
 
 ### Recipe: a table and its first migration
 
-There are no tables yet; the one migration turns PostGIS on. `packages/db/src/schema/index.ts` is
-the schema entry drizzle-kit reads (`packages/db/drizzle.config.ts`).
+`packages/db/src/schema/stations.ts` is the worked example. `packages/db/src/schema/index.ts` is the
+schema entry drizzle-kit reads (`packages/db/drizzle.config.ts`).
 
 1. Add `packages/db/src/schema/<name>.ts` with the table. Give columns explicit snake_case names
    (the config sets no `casing`), name every constraint you will map to a domain error, and
    export the name as a constant so a repo compares with it, not with a string:
 
    ```ts
+   import { sql } from "drizzle-orm";
    import { pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
    export const NOTES_TITLE_UNIQUE = "notes_title_unique";
@@ -116,7 +121,9 @@ the schema entry drizzle-kit reads (`packages/db/drizzle.config.ts`).
    export const notes = pgTable(
      "notes",
      {
-       id: uuid("id").primaryKey().defaultRandom(),
+       id: uuid("id")
+         .primaryKey()
+         .default(sql`uuidv7()`),
        title: text("title").notNull(),
        body: text("body").notNull(),
        createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
@@ -127,10 +134,9 @@ the schema entry drizzle-kit reads (`packages/db/drizzle.config.ts`).
    export type NoteRow = typeof notes.$inferSelect;
    ```
 
-   IDs: there is no ID package yet, so `defaultRandom()` (the database's `gen_random_uuid()`)
-   is the simplest choice. If the client must know an ID before the server answers (optimistic
-   writes), add a pure package with branded ID types and a `newId()` (UUIDv7) and use
-   `uuid("id").$type<NoteId>()` instead. Timestamps have no default: the repo sets them from the
+   IDs: the database makes them, version 7 UUIDs that sort by creation. If the client must know an
+   ID before the server answers (optimistic writes), add a pure package with branded ID types and a
+   `newId()` (UUIDv7) and use `uuid("id").$type<NoteId>()` instead. Timestamps have no default: the repo sets them from the
    context's `now` (`docs/backend.md`, "Context").
 
 2. Export the table from `packages/db/src/schema/index.ts` and from `packages/db/src/index.ts`
@@ -140,7 +146,8 @@ the schema entry drizzle-kit reads (`packages/db/drizzle.config.ts`).
    unused. Verify: `vp -C packages/db check`.
 3. Generate the migration: `pnpm -C packages/db generate`. drizzle-kit writes
    `packages/db/migrations/<timestamp>_<name>/migration.sql` and `snapshot.json`. Read the SQL and
-   commit both; never edit a migration once it has run anywhere but your machine.
+   commit both; never edit a migration once it has run anywhere but your machine. A migration
+   describes the schema only: starting data comes from a seeder (next recipe).
 4. Verify the migration applies: `vp -C packages/db test` (the test database is migrated from
    scratch whenever the migrations change) and `vp -C apps/api test`.
 5. Add the repo functions in the module that owns the table (`<name>.repo.ts`, next recipe), with
@@ -148,9 +155,27 @@ the schema entry drizzle-kit reads (`packages/db/drizzle.config.ts`).
 6. Run `pnpm test:postgres` once (Docker): PGlite and Postgres agree on almost everything, and this
    is where they would not.
 
-The API applies pending migrations at startup (`main.ts` calls `migrate()`); there is no separate
-migrate command. `pnpm dev` keeps its data in `.data/pglite`; delete it after rewriting an
-unshipped migration.
+The API and `pnpm db:seed` apply pending migrations first (`openDatabase()` in
+`apps/api/src/startup.ts`); there is no separate migrate command. `pnpm dev` keeps its
+data in `.data/pglite`; delete it after rewriting an unshipped migration.
+
+### Recipe: a seeder
+
+For starting data every database should have, production included.
+`packages/db/src/seeders/stations.ts` is the worked example; `docs/backend.md`, "Seeding", says what a seeder promises.
+
+1. Add `packages/db/src/seeders/<name>.ts` exporting a `Seeder` (`seeders/seeder.ts`): it takes the
+   `db` and returns how many records it added and skipped, or a `SeedFailure`.
+2. Check all of the data before writing, with a schema that ends in the shape `@korsa/domain`
+   defines. Return `invalid_seed_file`, whose `issues` name each wrong record.
+3. Write it with one `insert` that skips what is already there
+   (`.onConflictDoNothing({ target })` on a unique column of the source) and counts what
+   `.returning()` gives back. One statement is all or nothing. Never update or delete.
+4. Add it to `SEEDERS` in `packages/db/src/seeders/index.ts`, after the seeders whose records it
+   refers to.
+5. Test it as `stations.test.ts` does: an empty database, a second run that changes nothing, and a
+   wrong record that is named and leaves the database as it was. Verify:
+   `vp -C packages/db test src/seeders`, then `pnpm db:seed` twice.
 
 ### Recipe: an API module
 
