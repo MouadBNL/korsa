@@ -6,7 +6,13 @@ import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
 import { openDatabase } from "./startup.ts";
 
-const { database, config } = await openDatabase();
+/**
+ * How long a request waits for the database before it answers that it is unavailable. Together less
+ * than the web app waits for the API (`apps/web/src/lib/orpc.ts`), so that answer arrives.
+ */
+const DATABASE_LIMITS = { connectMs: 3_000, queryMs: 3_000 };
+
+const { database, config } = await openDatabase(DATABASE_LIMITS);
 
 let shuttingDown = false;
 const app = createApp({

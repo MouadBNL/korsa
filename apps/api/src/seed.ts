@@ -6,6 +6,7 @@
 import { seed } from "@korsa/db";
 import { exitWith, openDatabase } from "./startup.ts";
 
+// Without limits: seeding takes the time it needs.
 const { database } = await openDatabase();
 const seeded = await seed(database.db);
 // Before any exit: PGlite writes its directory as it closes.

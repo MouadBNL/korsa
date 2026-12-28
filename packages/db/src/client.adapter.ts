@@ -21,11 +21,24 @@ import { Pool } from "pg";
 /** A Drizzle database on either driver. Repos take this. */
 export type Db = PgAsyncDatabase<PgQueryResultHKT>;
 
+/**
+ * How long a query waits for a server that doesn't answer, before it fails as `db_unavailable`: at
+ * most for the two together.
+ */
+export type DbLimits = {
+  /** For a connection: a new one, or its turn when all are in use. */
+  readonly connectMs: number;
+  /** For the answer, once connected. */
+  readonly queryMs: number;
+};
+
 export type DbConfig = {
   /** `postgres://...`. When set, connects to that server and ignores `dataDir`. */
   readonly databaseUrl?: string | undefined;
   /** PGlite data directory (created if missing). Omit for an in-memory database. */
   readonly dataDir?: string | undefined;
+  /** For the queries of `db` on a server. Without them, they wait for as long as it takes. */
+  readonly limits?: DbLimits | undefined;
 };
 
 export type Database = {
@@ -46,7 +59,7 @@ export async function createDb(config: DbConfig = {}): Promise<Result<Database, 
     return ok(
       config.databaseUrl === undefined
         ? await openPglite(config.dataDir)
-        : await openPostgres(config.databaseUrl),
+        : await openPostgres(config.databaseUrl, config.limits),
     );
   } catch (cause) {
     return err({ type: "db_unavailable", cause });
@@ -80,24 +93,40 @@ async function openPglite(dataDir: string | undefined): Promise<Database> {
   return fromPglite(await openPgliteClient({ dataDir }));
 }
 
-async function openPostgres(url: string): Promise<Database> {
-  const pool = new Pool({ connectionString: url });
+function openPool(url: string, limits?: DbLimits): Pool {
+  const pool = new Pool({
+    connectionString: url,
+    ...(limits && { connectionTimeoutMillis: limits.connectMs, query_timeout: limits.queryMs }),
+  });
   // An idle connection the server drops (restart, shutdown, network) is emitted as an `error`
   // event on the pool, and an unhandled one kills the process. It is not this request's failure:
   // the next query reconnects, or fails and `tryQuery` reports it as `db_unavailable`.
   pool.on("error", (error) => {
     console.warn(`database: an idle connection was lost (${error.message})`);
   });
+  return pool;
+}
+
+async function openPostgres(url: string, limits: DbLimits | undefined): Promise<Database> {
+  const pool = openPool(url, limits);
   // The pool connects lazily; fail here, at startup, rather than on the first request.
   const connection = await pool.connect();
   connection.release();
-  const db = drizzleNodePg({ client: pool });
   return {
-    db,
+    db: drizzleNodePg({ client: pool }),
     driver: "postgres",
-    migrate: () => attempt(() => migrateNodePg(db, { migrationsFolder: MIGRATIONS_FOLDER })),
+    migrate: () => migratePostgres(url),
     close: () => pool.end(),
   };
+}
+
+/** On a connection of its own, without limits: a migration takes the time it needs. */
+async function migratePostgres(url: string): Promise<Result<void, MigrationFailed>> {
+  const pool = openPool(url);
+  const db = drizzleNodePg({ client: pool });
+  const migrated = await attempt(() => migrateNodePg(db, { migrationsFolder: MIGRATIONS_FOLDER }));
+  await pool.end();
+  return migrated;
 }
 
 async function attempt(run: () => Promise<unknown>): Promise<Result<void, MigrationFailed>> {

@@ -3,6 +3,7 @@ export {
   type Database,
   type Db,
   type DbConfig,
+  type DbLimits,
   type DbUnavailable,
   type MigrationFailed,
 } from "./client.adapter.ts";

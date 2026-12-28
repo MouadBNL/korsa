@@ -98,19 +98,20 @@ The accessibility row is proven for the plugin as a whole: the canary samples on
 
 ## API and database
 
-| Convention                                                                            | Documented in       | Enforced by                                                                                                   | Canary |
-| ------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------- | ------ |
-| Contract first: procedures, inputs, outputs and errors in `packages/contracts`        | backend.md          | Type check: `apps/api/src/router.ts` does not compile until it implements the contract                        | -      |
-| A service error reaches the client only as a declared contract error                  | errors.md           | Type check: `respond` takes the procedure's `errors`, which offers only declared codes                        | -      |
-| A web failure type names its procedures (`ApiFailure<"notes.create">`)                | errors.md, react.md | Type check: `ApiFailure` has no default argument                                                              | -      |
-| Input schemas read no state                                                           | backend.md          | `repo/boundaries` (externals: `packages/contracts` imports only `zod`, `@orpc/contract`)                      | yes    |
-| Import another API module only through its `index.ts`                                 | backend.md          | `repo/boundaries` (modules)                                                                                   | yes    |
-| Database failures as values (`tryQuery`); defects are not caught                      | backend.md          | `repo/no-throw`                                                                                               | yes    |
-| Time comes from the context (`now()`), not `new Date()` in a service or repo          | backend.md          | Guideline (`repo/pure-model` covers web `model/` and the pure packages, not `apps/api`)                       | -      |
-| Repos take `db` first and only query                                                  | backend.md          | Guideline                                                                                                     | -      |
-| Migrations describe the schema only; content comes from a seeder                      | backend.md          | Guideline                                                                                                     | -      |
-| A seeder checks everything first, writes all or nothing, and never updates or deletes | backend.md          | Guideline (a new seeder copies the tests of `stations.test.ts`)                                               | -      |
-| Never edit an applied migration                                                       | backend.md          | Guideline (drizzle-kit regenerates from the schema, so an edited migration drifts from its snapshot silently) | -      |
+| Convention                                                                              | Documented in       | Enforced by                                                                                                    | Canary |
+| --------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------- | ------ |
+| Contract first: procedures, inputs, outputs and errors in `packages/contracts`          | backend.md          | Type check: `apps/api/src/router.ts` does not compile until it implements the contract                         | -      |
+| A service error reaches the client only as a declared contract error                    | errors.md           | Type check: `respond` takes the procedure's `errors`, which offers only declared codes                         | -      |
+| A web failure type names its procedures (`ApiFailure<"notes.create">`)                  | errors.md, react.md | Type check: `ApiFailure` has no default argument                                                               | -      |
+| Input schemas read no state                                                             | backend.md          | `repo/boundaries` (externals: `packages/contracts` imports only `zod`, `@orpc/contract`)                       | yes    |
+| Import another API module only through its `index.ts`                                   | backend.md          | `repo/boundaries` (modules)                                                                                    | yes    |
+| Database failures as values (`tryQuery`); defects are not caught                        | backend.md          | `repo/no-throw`                                                                                                | yes    |
+| Time comes from the context (`now()`), not `new Date()` in a service or repo            | backend.md          | Guideline (`repo/pure-model` covers web `model/` and the pure packages, not `apps/api`)                        | -      |
+| The API gives up on a server that doesn't answer before the web app gives up on the API | backend.md          | Guideline: two apps that never import each other (`client.adapter.test.ts` and `orpc.test.ts` test each limit) | -      |
+| Repos take `db` first and only query                                                    | backend.md          | Guideline                                                                                                      | -      |
+| Migrations describe the schema only; content comes from a seeder                        | backend.md          | Guideline                                                                                                      | -      |
+| A seeder checks everything first, writes all or nothing, and never updates or deletes   | backend.md          | Guideline (a new seeder copies the tests of `stations.test.ts`)                                                | -      |
+| Never edit an applied migration                                                         | backend.md          | Guideline (drizzle-kit regenerates from the schema, so an edited migration drifts from its snapshot silently)  | -      |
 
 ## Architecture and dependencies
 
