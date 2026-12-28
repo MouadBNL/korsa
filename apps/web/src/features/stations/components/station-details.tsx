@@ -32,9 +32,7 @@ export function StationDetails({ station }: { station: Station }) {
         <Field label={t("card.coordinates")}>
           <bdi dir="ltr">{coordinatesOf(station.position)}</bdi>
         </Field>
-        <Field label={t("card.position")}>
-          {t(`card.positionSource.${station.positionSource}`)}
-        </Field>
+        <Field label={t("card.position")}>{t(`card.positionKind.${station.positionKind}`)}</Field>
         <Field label={t("card.editedOn")}>
           {/* A day without a time: in another time zone it could show the day before. */}
           {format.dateTime(new Date(station.editedOn), { dateStyle: "long", timeZone: "UTC" })}

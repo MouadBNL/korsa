@@ -53,7 +53,7 @@ export const fr: typeof en = {
       nearbyStreet: "Rue proche",
       coordinates: "Coordonnées",
       position: "Position",
-      positionSource: {
+      positionKind: {
         point: "Un point placé sur la carte",
         areaCentre: "Approximative : le centre d’une zone",
       },

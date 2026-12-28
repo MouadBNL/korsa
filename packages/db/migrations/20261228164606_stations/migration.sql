@@ -1,5 +1,5 @@
 CREATE TYPE "city" AS ENUM('rabat', 'sale', 'temara');--> statement-breakpoint
-CREATE TYPE "position_source" AS ENUM('point', 'areaCentre');--> statement-breakpoint
+CREATE TYPE "position_kind" AS ENUM('point', 'areaCentre');--> statement-breakpoint
 CREATE TYPE "taxi_type" AS ENUM('grand', 'petit', 'unknown');--> statement-breakpoint
 CREATE TABLE "stations" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -11,7 +11,7 @@ CREATE TABLE "stations" (
 	"city" "city" NOT NULL,
 	"nearby_street" text,
 	"position" geometry(point,4326) NOT NULL,
-	"position_source" "position_source" NOT NULL,
+	"position_kind" "position_kind" NOT NULL,
 	"edited_on" date NOT NULL
 );
 --> statement-breakpoint

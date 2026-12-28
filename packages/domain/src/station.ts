@@ -11,7 +11,7 @@ export const TaxiType = z.enum(["grand", "petit", "unknown"]);
 export type TaxiType = z.infer<typeof TaxiType>;
 
 /** A mapped point, or the approximate centre of a mapped area. */
-export const PositionSource = z.enum(["point", "areaCentre"]);
+export const PositionKind = z.enum(["point", "areaCentre"]);
 
 /** As the source has it, in any script. Null when the source has none, never blank. */
 const Text = z.string().min(1).nullable();
@@ -37,7 +37,7 @@ export const Station = z.object({
   city: City,
   nearbyStreet: Text,
   position: Position,
-  positionSource: PositionSource,
+  positionKind: PositionKind,
   /** The day OpenStreetMap last changed the record (`2021-05-22`): an edit, not a check. */
   editedOn: z.iso.date(),
 });

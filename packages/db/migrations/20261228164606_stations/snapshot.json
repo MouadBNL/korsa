@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "d9f70157-a6db-4bf9-8426-e1a936afde42",
+  "id": "7764c5b9-184b-402e-8058-ae89ac765a69",
   "prevIds": [
     "183791ec-7dc2-4132-8e2d-3fe8c1b28d64"
   ],
@@ -29,13 +29,13 @@
       "statementTarget": [
         "enum",
         "public",
-        "position_source"
+        "position_kind"
       ],
       "writes": [
-        "s|enum|public.position_source",
-        "n|enum|public.position_source",
-        "e|enum|public.position_source",
-        "n|type|public.position_source"
+        "s|enum|public.position_kind",
+        "n|enum|public.position_kind",
+        "e|enum|public.position_kind",
+        "n|type|public.position_kind"
       ],
       "reads": [
         "n|sch|public"
@@ -78,7 +78,7 @@
         "n|sch|public",
         "n|enum|public.taxi_type",
         "n|enum|public.city",
-        "n|enum|public.position_source"
+        "n|enum|public.position_kind"
       ]
     },
     {
@@ -128,7 +128,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "name": "position_source",
+        "name": "position_kind",
         "values": [
           "point",
           "areaCentre"
@@ -298,8 +298,8 @@
       "row": {
         "schema": "public",
         "table": "stations",
-        "name": "position_source",
-        "type": "position_source",
+        "name": "position_kind",
+        "type": "position_kind",
         "typeSchema": "public",
         "notNull": true,
         "dimensions": 0,

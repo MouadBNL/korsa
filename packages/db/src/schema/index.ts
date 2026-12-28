@@ -4,7 +4,7 @@
  * `createDb().migrate()` applies. A migration describes the schema only; content comes from a
  * seeder (`src/seeders/`).
  */
-export { city, positionSource, stations, taxiType } from "./stations.ts";
+export { city, positionKind, stations, taxiType } from "./stations.ts";
 
 /** The Postgres schema the tables live in: what drizzle-kit diffs and the test reset empties. */
 export const DB_SCHEMA = "public";

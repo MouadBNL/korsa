@@ -22,7 +22,7 @@ const Text = z.string().transform((text) => (text === "" ? null : text));
 
 const CITIES = { Rabat: "rabat", Salé: "sale", Témara: "temara" } as const;
 const TAXI_TYPES = { grand_or_shared: "grand", petit: "petit", unknown: "unknown" } as const;
-const POSITION_SOURCES = { node: "point", bbox_center: "areaCentre" } as const;
+const POSITION_KINDS = { node: "point", bbox_center: "areaCentre" } as const;
 
 /** One record of the file, as a station. */
 const Feature = z
@@ -60,7 +60,7 @@ const Feature = z
     city: CITIES[properties.city],
     nearbyStreet: properties.nearby_street,
     position: geometry.coordinates,
-    positionSource: POSITION_SOURCES[properties.point_source],
+    positionKind: POSITION_KINDS[properties.point_source],
     editedOn: properties.osm_edit_date,
   }));
 

@@ -13,7 +13,7 @@ const named: Station = {
   city: "sale",
   nearbyStreet: "Avenue Hassan II",
   position: { lng: -6.8065331, lat: 34.0350804 },
-  positionSource: "point",
+  positionKind: "point",
   editedOn: "2021-05-22",
 };
 const unnamed: Station = {
@@ -26,7 +26,7 @@ const unnamed: Station = {
   city: "rabat",
   nearbyStreet: null,
   position: { lng: -6.8333077, lat: 34.0233195 },
-  positionSource: "areaCentre",
+  positionKind: "areaCentre",
 };
 
 describe("stationsInView", () => {

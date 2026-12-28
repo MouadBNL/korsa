@@ -101,7 +101,7 @@ const station = (id: string, city: Station["city"], lng: number, lat: number): S
   nameFr: null,
   taxiType: "unknown",
   nearbyStreet: null,
-  positionSource: "point",
+  positionKind: "point",
   editedOn: "2021-05-22",
 });
 

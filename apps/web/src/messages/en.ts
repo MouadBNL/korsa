@@ -56,7 +56,7 @@ export const en = {
       nearbyStreet: "Nearby street",
       coordinates: "Coordinates",
       position: "Position",
-      positionSource: {
+      positionKind: {
         point: "A point placed on the map",
         areaCentre: "Approximate: the centre of an area",
       },

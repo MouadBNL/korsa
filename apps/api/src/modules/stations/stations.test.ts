@@ -47,7 +47,7 @@ describe("stations.list", () => {
       city: "rabat",
       nearbyStreet: "Avenue Hassan II",
       position: { lng: -6.8333077, lat: 34.0233195 },
-      positionSource: "areaCentre",
+      positionKind: "areaCentre",
       editedOn: "2025-05-08",
     });
     expect(stations[18]).toMatchObject({
@@ -56,7 +56,7 @@ describe("stations.list", () => {
       nameFr: "Grands Taxis",
       taxiType: "grand",
       city: "sale",
-      positionSource: "point",
+      positionKind: "point",
     });
   });
 

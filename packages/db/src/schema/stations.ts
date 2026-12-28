@@ -1,11 +1,11 @@
 /** The stations, with the fields of `Station` in `@korsa/domain`. */
-import { City, PositionSource, TaxiType } from "@korsa/domain";
+import { City, PositionKind, TaxiType } from "@korsa/domain";
 import { sql } from "drizzle-orm";
 import { date, geometry, index, pgEnum, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
 
 export const taxiType = pgEnum("taxi_type", TaxiType.enum);
 export const city = pgEnum("city", City.enum);
-export const positionSource = pgEnum("position_source", PositionSource.enum);
+export const positionKind = pgEnum("position_kind", PositionKind.enum);
 
 export const stations = pgTable(
   "stations",
@@ -23,7 +23,7 @@ export const stations = pgTable(
     nearbyStreet: text("nearby_street"),
     /** Longitude is `x`, latitude is `y`. Rename them as soon as a position leaves the database. */
     position: geometry("position", { type: "point", mode: "xy", srid: 4326 }).notNull(),
-    positionSource: positionSource("position_source").notNull(),
+    positionKind: positionKind("position_kind").notNull(),
     editedOn: date("edited_on", { mode: "string" }).notNull(),
   },
   (table) => [
