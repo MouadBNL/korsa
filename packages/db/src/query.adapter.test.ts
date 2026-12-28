@@ -7,8 +7,7 @@ import { createTestDb, unreachableDb } from "./testing.ts";
 
 /**
  * A table of the test's own, with one constraint of each kind (created in SQL below, where the
- * constraints are named). The schema has no tables yet; `createTestDb()` empties this one
- * like any other.
+ * constraints are named). `createTestDb()` empties it like any other.
  */
 const probes = pgTable("probes", {
   id: integer().primaryKey(),

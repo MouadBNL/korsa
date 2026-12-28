@@ -30,7 +30,9 @@ const config: KnipConfig = {
     "packages/ui/src/*.tsx": ["types"],
   },
   workspaces: {
-    "apps/api": { project: ["src/**/*.ts!", ...TEST_ONLY] },
+    // seed.ts runs in production too (`pnpm db:seed`), and `knip --production` follows only the
+    // `start` script. The first run finds it by itself, hence its "redundant entry" hint.
+    "apps/api": { entry: ["src/seed.ts!"], project: ["src/**/*.ts!", ...TEST_ONLY] },
     "apps/web": { project: ["src/**/*.{ts,tsx,css}!", ...TEST_ONLY] },
     "packages/*": { includeEntryExports: true, project: ["src/**/*.{ts,tsx}!", ...TEST_ONLY] },
     "tools/oxlint-plugin": { project: ["src/**/*.ts!", ...TEST_ONLY, "!src/rule-tester.ts!"] },

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=../../.env --watch src/main.ts",
     "start": "node --env-file-if-exists=../../.env src/main.ts",
+    "db:seed": "node --env-file-if-exists=../../.env src/seed.ts",
     "check:static": "vp check",
     "test": "vp test --no-cache --no-fsModuleCache"
   },
