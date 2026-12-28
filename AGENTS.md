@@ -90,7 +90,7 @@ apps/web               React 19 SPA. src/routes (thin file routes), src/features
 packages/ui            Design system: tokens (src/styles.css) + primitives on Base UI. No logic, no data
 packages/result        Result type: ok(), err(), fromThrowable(), fromPromise()
 packages/contracts     Zod schemas + the oRPC contract (`contract`, `ApiClient`), shared errors
-packages/db            createDb() (Postgres or PGlite), tryQuery, migrations, test DBs
+packages/db            createDb() (Postgres or PGlite, both with PostGIS), tryQuery, migrations, test DBs
                        (@korsa/db/testing). No tables yet: src/schema/ is where the first one goes
 e2e                    Playwright journeys (`pnpm e2e`) and `pnpm test:postgres`; src/ starts the stack
 tools/oxlint-plugin    Repo lint rules: repo/no-throw, no-effect, effect-file, no-manual-memo,
@@ -101,6 +101,7 @@ tools/workspace-check  Fails on a dependency version written outside the catalog
 research/              Source data and its provenance (OpenStreetMap, ODbL). Never reformatted
 specs/                 The roadmap and handoff rules. The specs are GitHub issues
 docs/adr/              Decision records
+compose.yaml           A real Postgres with PostGIS to run Korsa on (docs/backend.md, "Database"). Optional
 vite.config.ts         Root config: fmt, lint rules, boundaries, size limits, task cache, staged
 knip.config.ts         Dead code: unused files, exports, dependencies (docs/conventions.md)
 pnpm-workspace.yaml    Workspaces + the catalog (every dependency version, declared once)

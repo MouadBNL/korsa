@@ -34,13 +34,14 @@ condition (narrow with `assert(row !== undefined)` instead), no snapshots, no te
 
 Tests that touch the database get it from `createTestDb()` (directly or through `createTestApp()`).
 Each worker boots one in-memory PGlite, from a migrated snapshot cached in the OS temp dir (rebuilt
-when migrations change), and every call empties it. So: call it in each test, never use
+when the migrations, PGlite or its PostGIS extension change), and every call empties it, except for
+PostGIS's own table of coordinate systems. So: call it in each test, never use
 `.concurrent`, and keep `test.isolate: false` in the package's `vite.config.ts` (as `apps/api` and
 `packages/db` do) so the database survives across test files.
 
 The boot happens in a setup file, not in the first test: `src/test-setup.ts` of `packages/db` and
 `apps/api` boots the database in a `beforeAll` with a generous time limit. Paid in the first test
-instead, it costs that test about a second and can time out at Vitest's 5 s on a loaded machine.
+instead, it costs that test seconds and can time out at Vitest's 5 s on a loaded machine.
 Keep heavy one-off setup out of test bodies the same way.
 
 ## The canary
@@ -100,7 +101,8 @@ catalog; see the Canary column of `docs/conventions.md`).
 
 PGlite is one connection in one process, so requests never overlap in the database: a race between
 a check and a write cannot show. `pnpm test:postgres` (Docker needed, about a minute) starts a
-throwaway Postgres container under a random name and port (`e2e/src/postgres.adapter.ts`), runs
+throwaway Postgres container (the PostGIS image of `compose.yaml`) under a random name and port
+(`e2e/src/postgres.adapter.ts`), runs
 the `packages/db` and `apps/api` suites on it (`TEST_DATABASE_URL`: each worker creates its own
 database there, and requests within a test use a connection pool, so they run truly in
 parallel), runs the e2e suite with the API on Postgres, and removes the container.

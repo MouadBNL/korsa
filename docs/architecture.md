@@ -31,7 +31,7 @@ packages/
   ui/                       @korsa/ui: design tokens (src/styles.css) + Base UI primitives
   result/                   @korsa/result: Result type, ok/err, fromThrowable/fromPromise
   contracts/                @korsa/contracts: Zod schemas + the oRPC contract + shared errors
-  db/                       @korsa/db: createDb(), tryQuery, schema/ (no tables), migrations/, ./testing
+  db/                       @korsa/db: createDb(), tryQuery, schema/ (no tables), migrations/ (PostGIS), ./testing
 tools/
   oxlint-plugin/            @korsa/oxlint-plugin: the repo's lint rules (repo/*)
   canary/                   @korsa/canary: lints violating samples with the root config (docs/testing.md)
@@ -39,6 +39,7 @@ tools/
   workspace-check/          @korsa/workspace-check: every dependency is `catalog:` or `workspace:*`
 e2e/                        @korsa/e2e: Playwright journeys (`pnpm e2e`), `pnpm test:postgres`;
                             imports no app code, starts them as processes (docs/testing.md)
+compose.yaml                a real Postgres with PostGIS to run Korsa on, optional (docs/backend.md)
 .vite-hooks/pre-commit      `vp staged` (the `staged` block of the root vite.config.ts)
 .github/workflows/ci.yml    `pnpm check` and `pnpm e2e` on pushes to main and pull requests
 ```
@@ -100,8 +101,8 @@ missing). `docs/errors.md` has "Recipe: a contract error" and "Recipe: a shared 
 
 ### Recipe: a table and its first migration
 
-There are no tables yet. `packages/db/src/schema/index.ts` is the schema entry drizzle-kit
-reads (`packages/db/drizzle.config.ts`).
+There are no tables yet; the one migration turns PostGIS on. `packages/db/src/schema/index.ts` is
+the schema entry drizzle-kit reads (`packages/db/drizzle.config.ts`).
 
 1. Add `packages/db/src/schema/<name>.ts` with the table. Give columns explicit snake_case names
    (the config sets no `casing`), name every constraint you will map to a domain error, and
