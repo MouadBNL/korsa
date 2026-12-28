@@ -40,6 +40,7 @@ type OwnMapper<E> = [Own<E>] extends [never]
 
 const SharedErrorSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("unavailable"), reason: z.enum(UNAVAILABLE_REASONS) }),
+  z.object({ type: z.literal("unexpected"), detail: z.string() }),
 ]);
 
 /**
@@ -50,6 +51,7 @@ const defect = (error: TaggedError) => new ORPCError("INTERNAL_SERVER_ERROR", { 
 
 /** The declared error for a shared one; a branch per variant of `SharedErrorSchema`. */
 function sharedError(errors: Partial<SharedErrorMap>, error: z.infer<typeof SharedErrorSchema>) {
+  if (error.type === "unexpected") return defect(error);
   if (errors.SERVICE_UNAVAILABLE !== undefined)
     return errors.SERVICE_UNAVAILABLE({ data: { reason: error.reason } });
   return defect(error);
@@ -57,9 +59,10 @@ function sharedError(errors: Partial<SharedErrorMap>, error: z.infer<typeof Shar
 
 /**
  * The service's value, or its error as the procedure's declared error: `Unavailable` ->
- * `SERVICE_UNAVAILABLE { reason }` (`src/errors.ts`). Every other error of the service goes to
- * `own`, which the type checker requires exactly when there is such an error; it maps them to the
- * procedure's own errors (usually `CONFLICT { reason }`). An error left unmapped is a defect.
+ * `SERVICE_UNAVAILABLE { reason }`, `Unexpected` -> an undeclared 500 (`src/errors.ts`). Every
+ * other error of the service goes to `own`, which the type checker requires exactly when there is
+ * such an error; it maps them to the procedure's own errors (usually `CONFLICT { reason }`). An
+ * error left unmapped is a defect.
  */
 export function respond<T, E extends TaggedError>(
   result: Result<T, E>,

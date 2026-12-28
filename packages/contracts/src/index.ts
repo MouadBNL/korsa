@@ -1,8 +1,10 @@
 import type { ContractRouterClient } from "@orpc/contract";
+import { stations } from "./stations.ts";
 import { system } from "./system.ts";
 
 /** The whole API. `apps/api` implements it, `apps/web` is typed from it. Add a module per key. */
 export const contract = {
+  stations,
   system,
 };
 

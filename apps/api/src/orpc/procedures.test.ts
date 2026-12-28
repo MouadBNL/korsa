@@ -3,7 +3,7 @@ import { err, fromThrowable, ok, type Result } from "@korsa/result";
 import { createORPCErrorConstructorMap } from "@orpc/server";
 import { describe, expect, it } from "vite-plus/test";
 import * as z from "zod";
-import { unavailable, type Unavailable } from "../errors.ts";
+import { unavailable, unexpected, type Unavailable, type Unexpected } from "../errors.ts";
 import { respond } from "./procedures.ts";
 
 /** A procedure's error map: the shared error and one of its own, as a contract would declare. */
@@ -34,6 +34,15 @@ describe("respond", () => {
       status: 503,
       defined: true,
       data: { reason: "database_unavailable" },
+    });
+  });
+
+  it("turns unexpected into a 500 the contract does not declare", () => {
+    const broken: Result<number, Unexpected> = unexpected("stations_osm_url_unique");
+    expect(thrownBy(() => respond(broken, errors))).toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+      status: 500,
+      defined: false,
     });
   });
 

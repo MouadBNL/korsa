@@ -39,3 +39,4 @@ export const Station = z.object({
   /** The day OpenStreetMap last changed the record (`2021-05-22`): an edit, not a check. */
   editedOn: z.iso.date(),
 });
+export type Station = z.infer<typeof Station>;

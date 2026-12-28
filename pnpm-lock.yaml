@@ -170,6 +170,9 @@ importers:
       '@korsa/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@korsa/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@korsa/result':
         specifier: workspace:*
         version: link:../../packages/result
@@ -316,6 +319,9 @@ importers:
 
   packages/contracts:
     dependencies:
+      '@korsa/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@orpc/contract':
         specifier: 'catalog:'
         version: 1.16.2
