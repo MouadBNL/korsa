@@ -1,6 +1,12 @@
-import type { City, Station, TaxiType } from "@korsa/domain";
-import type { Box, Position } from "../../../lib/geo.ts";
-import { boxAround, contains } from "./area.ts";
+import {
+  contains,
+  type Box,
+  type City,
+  type Position,
+  type Station,
+  type TaxiType,
+} from "@korsa/domain";
+import { boxAround } from "./area.ts";
 
 /** Where the area buttons move the map, as keys of `stations.area` in `src/messages`. They filter nothing. */
 export type Area = City | "all";

@@ -1,6 +1,6 @@
-import { isInPilotArea, type Station } from "@korsa/domain";
+import { isInPilotArea, type Box, type Station } from "@korsa/domain";
 import * as z from "zod";
-import type { Box, MapPosition } from "../../../lib/geo.ts";
+import type { MapPosition } from "../../../lib/geo.ts";
 import { boxAround, ZOOMS } from "./area.ts";
 import { boxOfArea } from "./station.ts";
 

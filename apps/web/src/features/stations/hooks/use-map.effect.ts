@@ -1,7 +1,7 @@
-import { PILOT_AREA } from "@korsa/domain";
+import { PILOT_AREA, type Box } from "@korsa/domain";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
-import type { Box, MapPosition } from "../../../lib/geo.ts";
+import type { MapPosition } from "../../../lib/geo.ts";
 import type { MapHandle } from "../../../lib/map.ts";
 import { openMap, type MapFailure } from "../../../lib/open-map.ts";
 import { ZOOMS } from "../model/area.ts";

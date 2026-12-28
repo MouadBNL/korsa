@@ -1,13 +1,7 @@
-import { PILOT_AREA } from "@korsa/domain";
-import type { Box, Position } from "../../../lib/geo.ts";
+import { PILOT_AREA, type Box, type Position } from "@korsa/domain";
 
 /** How far out and in the map goes. `PILOT_AREA` stops it well before the lowest. */
 export const ZOOMS = { min: 8, max: 22 } as const;
-
-/** Whether a position is inside an area, edges included. */
-export function contains(box: Box, { lng, lat }: Position): boolean {
-  return lng >= box.west && lng <= box.east && lat >= box.south && lat <= box.north;
-}
 
 /** The smallest area that holds every position. The whole pilot area when there is none. */
 export function boxAround(positions: readonly Position[]): Box {

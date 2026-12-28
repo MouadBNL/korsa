@@ -7,7 +7,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "check:static": "vp check"
+    "check:static": "vp check",
+    "test": "vp test --no-cache --no-fsModuleCache"
   },
   "dependencies": {
     "zod": "catalog:"
