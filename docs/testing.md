@@ -117,7 +117,8 @@ databases each worker creates are left behind).
 
 `e2e/` is a Playwright suite, run by `pnpm e2e`, deliberately **not** part of `pnpm check` (CI
 runs it as its own job). `e2e/src/stack.adapter.ts` (the `globalSetup`) prepares a throwaway
-PGlite directory in the OS temp dir, builds the web app for production, starts the API
+PGlite directory in the OS temp dir, builds the web app for production, seeds the 26 stations with
+`apps/api/src/seed.ts` (what `pnpm db:seed` runs), starts the API
 (`E2E_API_PORT`, default 3461) and `vite preview` (`E2E_WEB_PORT`, 5461), and on exit or Ctrl-C
 stops exactly what it started and deletes the directory. It reads no `.env` (`e2e/src/env.ts`),
 so it runs next to `pnpm dev`. Failed journeys keep a trace and a screenshot in
@@ -129,7 +130,8 @@ The journeys: `map.spec.ts` (the stations on the map), `list.spec.ts` (the list 
 `background.spec.ts` (the map's background going missing and coming back, with the stand-in of
 `e2e/src/background.ts` for the service),
 `health.spec.ts` (`/system`: a healthy API, a picked theme kept across a reload) and
-`language.spec.ts`. `e2e/src/station-map.ts` finds the pins and the rows, and says which are in view. Import `test` and `expect` from
+`language.spec.ts`. `e2e/src/station-map.ts` finds the pins and the rows, and says which are in view; its
+`stationId()` gives the ID a station has in this run's database, from its OpenStreetMap record. Import `test` and `expect` from
 `../src/test.ts`, not from `@playwright/test`: it blocks every request that leaves the app, so an
 outage of the map background cannot fail the suite. It covers the test's own `context` and its pages:
 for another language or motion use `test.use()`, never `browser.newContext()`. Add a journey for each flow a user performs end to end, in

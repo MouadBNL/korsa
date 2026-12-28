@@ -188,16 +188,16 @@ For starting data every database should have, production included.
    only what another package imports (the web's form needs the input schema, for example).
    Verify: `vp -C packages/contracts check`. `vp -C apps/api check` now fails with "Property
    '<name>' is missing" on `src/router.ts`: the router does not implement the new procedures.
-2. **Shared errors.** The first module with a repo needs `unexpected()` in
-   `apps/api/src/errors.ts`, mapped by `respond`: follow `docs/errors.md`, "Recipe: a shared
-   error". Verify: `vp -C apps/api test src/orpc`.
+2. **Shared errors.** `unavailable()` and `unexpected()` are in `apps/api/src/errors.ts`, mapped by
+   `respond`. If many modules will need another, follow `docs/errors.md`, "Recipe: a shared error".
 3. **Repo.** `apps/api/src/modules/<name>/<name>.repo.ts`: queries only, `db` first, every query
    through `tryQuery`, its failures mapped to the module's errors, `Unavailable` and
-   `Unexpected` (the example in `docs/backend.md`, "Repos").
+   `Unexpected` (`modules/stations/stations.repo.ts`, and the write in `docs/backend.md`, "Repos").
 4. **Service.** `<name>.service.ts`: functions that take the context, or a `Pick` of the fields
    they use (`Pick<Context, "db" | "now">`), and return `Result` with an explicit return type
    (`Promise<Result<T, TitleTaken | Unavailable | Unexpected>>`). Business rules go here; take the
-   time from `now()`. Copy the shape of `modules/system/health.ts`.
+   time from `now()`. Copy the shape of `modules/system/health.ts`. A module without rules has none:
+   its router calls the repo, as in `modules/stations`.
 5. **Router.** `<name>.router.ts`: `os.<name>.<procedure>.handler(...)` calling the service and
    mapping its result with `respond` (copy `modules/system/system.router.ts`), and `index.ts`
    exporting only the router: `export { notesRouter } from "./notes.router.ts";`.

@@ -245,7 +245,7 @@ the layout does not jump.
   options; the component reads the same options with `useQuery`/`useSuspenseQuery`.
 
   ```ts
-  // Start the request, do not block the navigation (`/system` does this for health):
+  // Start the request, do not block the navigation (the map and `/system` do this):
   loader: ({ context }) => { void context.queryClient.prefetchQuery(healthQuery); },
   // For data the page cannot render without, block instead:
   loader: ({ context }) => context.queryClient.ensureQueryData(thingQuery(id)),
@@ -258,7 +258,8 @@ the layout does not jump.
   freshness. The default `staleTime` (30 s) is set in `lib/query-client.ts`, so moving between
   pages reads the cache.
 - **Skeletons, not spinners.** When something is genuinely loading, show `<Skeleton>` shaped like
-  the content (`SystemStatus` does). Route pending UI appears only after a delay
+  the content (`SystemStatus` and `StationsLoading` do). It says nothing about the data: a list that
+  is loading is not an empty one. Route pending UI appears only after a delay
   (`defaultPendingMs`, 500 ms) and then stays a minimum time (`defaultPendingMinMs`), so fast
   navigations never flash.
 - **A loading state is acceptable** only for data that cannot be preloaded (first visit, search

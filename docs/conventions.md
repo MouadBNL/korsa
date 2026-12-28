@@ -203,7 +203,7 @@ A new workspace under `tools/` gets an entry in `knip.config.ts` `workspaces` (c
 `tools/rename-scope`'s); `apps/*` and `packages/*` are covered.
 
 The consequence: nothing is kept "for later". A helper the skeleton does not call
-is deleted, and its pattern lives in a recipe instead (`unexpected()`, `inTransaction`, form
+is deleted, and its pattern lives in a recipe instead (`inTransaction`, form
 primitives). When you add the first caller, add the helper with it.
 
 ## Duplication

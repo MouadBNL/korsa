@@ -83,7 +83,7 @@ green; fix the code. `vp check` is a built-in command; `vp run check` / `pnpm ch
 
 ```
 apps/api               Hono + oRPC server. src/modules/<name>/ holds features (index.ts = public
-                       API). One module today: system (the health check)
+                       API): stations, and system (the health check)
 apps/web               React 19 SPA. src/routes (thin file routes), src/features/<name>/
                        (components, hooks, model, api; index.ts = public API), src/lib (oRPC
                        client, map, failure types, adapters), src/messages (all interface text, English and

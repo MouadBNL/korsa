@@ -23,7 +23,7 @@ browser ─ /rpc/* ─> Hono (app.ts) ─> oRPC handler ─> router ─> service
 | `apps/api/src/orpc/implementer.ts`    | `os`: the contract implemented with our `Context`                             |
 | `apps/api/src/orpc/procedures.ts`     | `respond`: a service's `Result` to the output or a declared error             |
 | `apps/api/src/orpc/result.adapter.ts` | `orThrow`: the one place that throws oRPC's declared errors                   |
-| `apps/api/src/errors.ts`              | The errors every service shares: `Unavailable`, `unavailable(reason)`         |
+| `apps/api/src/errors.ts`              | The errors every service shares: `Unavailable` and `Unexpected`               |
 | `packages/db/src/client.adapter.ts`   | `createDb()`: Postgres or PGlite, `migrate()`, `close()`                      |
 | `packages/db/src/seeders/`            | The seeders and `seed()`, which runs them in order (see "Seeding")            |
 | `packages/db/src/query.adapter.ts`    | `tryQuery`: constraint violations and an unreachable database as `Result`     |
@@ -46,6 +46,7 @@ One folder per feature in `apps/api/src/modules/<name>/`; other code imports onl
 
 `modules/system` is small: its service is `health.ts` and its repo, `system.repo.ts`, pings the
 database through `tryQuery`. Name files by role (`<name>.service.ts`) in a new module.
+`modules/stations` reads a table. It has no rules yet, so it has no service: its router calls its repo.
 
 ### Contract
 
@@ -171,6 +172,11 @@ stations. To add a seeder: `docs/architecture.md`, "Recipe: a seeder".
 PostGIS point: `x` is the longitude, `y` the latitude. Its index covers `position::geography`, which
 measures in metres; a search by distance must use the same cast to benefit from it.
 
+`stations.list` (`apps/api/src/modules/stations/`) takes no input and returns them all, sorted by ID:
+the order in which they were added, so that of the seeded file. Its repo names the coordinates `lng`
+and `lat`, and nothing outside `packages/db` and that repo sees `x` and `y`. The web app reads the
+stations only from there and has no copy to fall back on.
+
 ### Repos
 
 A repo function takes `db` first and only queries; the service decides what the answer means.
@@ -186,8 +192,8 @@ A repo function takes `db` first and only queries; the service decides what the 
 
 Put every query whose failure the caller should see through `tryQuery` (reads too: a read on a
 database that is down should answer `SERVICE_UNAVAILABLE`, not 500). A repo maps the result to
-errors of its own; this one uses `unexpected()`, which the first repo adds
-(`docs/errors.md`, "Recipe: a shared error"):
+errors of its own, with `unavailable()` and `unexpected()` for what no caller can act on
+(`apps/api/src/modules/stations/stations.repo.ts` is a read; this is a write):
 
 ```ts
 import {

@@ -88,8 +88,7 @@ hides the bug; let it reach the top.
 Between the two sits the **unexpected value**: a repo got a `Result` it has no mapping for (a
 constraint no code expects, an insert that returned no row). It cannot throw (it is not an
 adapter), so it returns an `Unexpected` error that `respond` turns into the same undeclared 500.
-There is no repo yet, so there is no `Unexpected`; add it with the first one ("Recipe: a
-shared error" below).
+`apps/api/src/modules/stations/stations.repo.ts` returns it for what a read can never meet.
 
 ## Through the API to the client
 
@@ -117,8 +116,8 @@ adapter, `apps/api/src/orpc/result.adapter.ts`. The health check is the worked e
    (`apps/api/src/errors.ts`), not throws.
 
 3. **Map** it in the handler with `respond` (`apps/api/src/orpc/procedures.ts`). `respond` maps
-   the errors every service shares (`SharedError` in `apps/api/src/errors.ts`, today
-   `Unavailable` to `SERVICE_UNAVAILABLE`) by itself; its last argument maps only the module's
+   the errors every service shares (`SharedError` in `apps/api/src/errors.ts`:
+   `Unavailable` to `SERVICE_UNAVAILABLE`, `Unexpected` to an undeclared 500) by itself; its last argument maps only the module's
    own errors, and the type checker requires it exactly when the service can return one:
 
    ```ts
@@ -205,9 +204,9 @@ version). The example is a `notes.create` that refuses a title another note has.
 
 ## Recipe: a shared error
 
-For an error many services return and `respond` maps by itself. There is one so far,
-`Unavailable`. The first repo needs a second, `Unexpected`; this is the recipe for it, and for any
-other (`NOT_FOUND`, `UNAUTHORIZED`, `FORBIDDEN` once the product has them):
+For an error many services return and `respond` maps by itself. There are two so far,
+`Unavailable` and `Unexpected`. The steps show how `Unexpected` was added, and serve for any other
+(`NOT_FOUND`, `UNAUTHORIZED`, `FORBIDDEN` once the product has them):
 
 1. **Service-side type and constructor** in `apps/api/src/errors.ts`, and add it to `SharedError`:
 
