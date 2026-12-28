@@ -1,19 +1,14 @@
-import {
-  contains,
-  type Box,
-  type City,
-  type Position,
-  type Station,
-  type TaxiType,
-} from "@korsa/domain";
+import { contains, type Box, City, type Position, type Station, TaxiType } from "@korsa/domain";
 import { boxAround } from "./area.ts";
 
 /** Where the area buttons move the map, as keys of `stations.area` in `src/messages`. They filter nothing. */
 export type Area = City | "all";
 
-export const AREAS: readonly Area[] = ["rabat", "sale", "temara", "all"];
+/** In the order of their buttons. */
+export const AREAS: readonly Area[] = [...City.options, "all"];
 
-export const TAXI_TYPES: readonly TaxiType[] = ["grand", "petit", "unknown"];
+/** In the order of the legend. */
+export const TAXI_TYPES: readonly TaxiType[] = TaxiType.options;
 
 /** The part of the map that holds every station of an area. */
 export function boxOfArea(stations: readonly Station[], area: Area): Box {

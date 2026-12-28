@@ -2,11 +2,11 @@
 import * as z from "zod";
 import { Position } from "./position.ts";
 
-/** The cities of the pilot. */
+/** The cities of the pilot, in the order the map offers them. */
 export const City = z.enum(["rabat", "sale", "temara"]);
 export type City = z.infer<typeof City>;
 
-/** Which taxis a station serves, guessed from its name. */
+/** Which taxis a station serves, guessed from its name. In the order of the map's legend. */
 export const TaxiType = z.enum(["grand", "petit", "unknown"]);
 export type TaxiType = z.infer<typeof TaxiType>;
 

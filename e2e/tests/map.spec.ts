@@ -26,6 +26,8 @@ test("opens on Rabat, and each area button brings its stations into view", async
   for (const name of EDGES.Rabat) await expect(pin(page, name)).toBeInViewport({ ratio: 1 });
   await expect(pin(page, "Petit Taxi Temara")).not.toBeInViewport();
 
+  const areas = page.getByRole("group", { name: "Move the map to" }).getByRole("button");
+  await expect(areas).toHaveText(["Rabat", "Salé", "Témara", "All"]);
   for (const area of ["Salé", "Témara", "Rabat"] as const) {
     await page.getByRole("button", { name: area, exact: true }).click();
     for (const name of EDGES[area]) await expect(pin(page, name)).toBeInViewport({ ratio: 1 });
