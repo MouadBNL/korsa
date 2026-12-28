@@ -3,6 +3,20 @@ import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 
 /**
+ * How long a request waits for its whole answer before it counts as `unreachable`. The API answers
+ * within 6 seconds, even when its database doesn't (`apps/api/src/main.ts`): longer than that, so
+ * its answer arrives and says why.
+ */
+const ANSWER_LIMIT_MS = 8_000;
+
+/** A timer and not `AbortSignal.timeout()`, whose clock a test cannot move. */
+function answerLimit(): AbortSignal {
+  const limit = new AbortController();
+  setTimeout(() => limit.abort(), ANSWER_LIMIT_MS);
+  return limit.signal;
+}
+
+/**
  * The API, typed from the contract only: apps/web never imports apps/api. Same-origin `/rpc`;
  * the Vite dev server (and `vite preview`) proxies it to the API.
  *
@@ -15,6 +29,7 @@ export const api: ApiClient = createORPCClient(
     // Resolved per call, so importing this module touches no browser global (Node tests import it),
     // and a test can stub the global `fetch` after importing it (testing/rpc-responses.ts).
     url: () => new URL("/rpc", window.location.origin),
-    fetch: async (request, init) => fetch(request, init),
+    fetch: async (request, init) =>
+      fetch(request, { ...init, signal: AbortSignal.any([request.signal, answerLimit()]) }),
   }),
 );

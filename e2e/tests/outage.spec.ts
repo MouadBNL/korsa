@@ -4,7 +4,7 @@
  * research/grands-taxis/rabat-sale-temara.geojson.
  */
 import type { Page } from "@playwright/test";
-import { stationId, stopStations } from "../src/requests.ts";
+import { STATIONS, stationId, stopStations } from "../src/requests.ts";
 import { card, pin, pins, rows } from "../src/station-map.ts";
 import { expect, test } from "../src/test.ts";
 
@@ -69,6 +69,28 @@ test("a connection lost while the stations load is said, and they come once it i
   await context.setOffline(false);
   await expect(pins(page)).toHaveCount(26);
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("an API that never answers counts as one that is down", async ({ page }) => {
+  await page.clock.install();
+  let requests = 0;
+  // It takes the request, and that is all.
+  await page.route(STATIONS, () => {
+    requests += 1;
+  });
+  await page.goto("/");
+  await expect.poll(() => requests).toBe(1);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  // Korsa gives up after 8 seconds, waits for one, and asks once more.
+  await page.clock.runFor(9_000);
+  await expect.poll(() => requests).toBe(2);
+  await page.clock.runFor(8_000);
+  await expect(page.getByRole("alert")).toHaveText("Korsa can’t load the stations right now.");
+
+  await page.unroute(STATIONS);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(pins(page)).toHaveCount(26);
 });
 
 test("stations on screen stay when refreshing them fails", async ({ page }) => {

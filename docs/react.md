@@ -261,6 +261,10 @@ the layout does not jump.
 - **A failed refresh changes nothing.** `isError` is also true when there is data and only its
   refresh failed, and it is false again during a retry. Read `data` first; without it,
   `errorUpdateCount` says whether loading has failed (`features/stations/model/loading.ts`).
+- **No request waits for ever.** One that has no whole answer after 8 seconds fails as `unreachable`
+  (`lib/orpc.ts`). The API gives up on its database before that (`docs/backend.md`, "Database"), so its
+  own error normally arrives. Query asks once more a second later, so a rider waits 17 seconds at
+  most before a page says that it can't load.
 - **Skeletons, not spinners.** When something is genuinely loading, show `<Skeleton>` shaped like
   the content (`SystemStatus` and `StationsLoading` do). It says nothing about the data: a list that
   is loading is not an empty one. Route pending UI appears only after a delay
