@@ -43,6 +43,13 @@ const UNAVAILABLE = new Set([
   "EPIPE",
 ]);
 
+/**
+ * What node-postgres says of a server that is not there in errors of its own, which have no code:
+ * their text is all there is to know them by. `client.adapter.test.ts` meets each of them, so an
+ * upgrade that words one differently does not go unnoticed.
+ */
+const LOST_CONNECTION = new Set(["Connection terminated unexpectedly"]);
+
 type ViolationType = (typeof VIOLATIONS)[keyof typeof VIOLATIONS];
 
 export type ConstraintViolation = {
@@ -70,9 +77,13 @@ const isViolationCode = (code: string): code is keyof typeof VIOLATIONS =>
 
 const isUnavailableCode = (code: string): boolean => code.startsWith("08") || UNAVAILABLE.has(code);
 
+const isLostConnection = (cause: unknown): boolean =>
+  cause instanceof Error && LOST_CONNECTION.has(cause.message);
+
 /** Classifies a thrown value; `undefined` when it is a defect. */
 function toQueryFailure(thrown: unknown): QueryFailure | undefined {
   const cause = thrown instanceof DrizzleQueryError ? thrown.cause : thrown;
+  if (isLostConnection(cause)) return { type: "db_unavailable", cause };
   const parsed = DriverError.safeParse(cause);
   if (!parsed.success) return undefined;
   const { code, constraint, column, table, detail } = parsed.data;
