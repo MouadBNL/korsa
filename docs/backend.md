@@ -107,12 +107,12 @@ receives (today `Context = Deps`; a per-request part such as a session is added 
 `Result<Env, InvalidEnv>`; `openDatabase()` in `startup.ts`, which the server and `pnpm db:seed` both
 start with, stops the process on an error and prints which variables are wrong. Add a variable in
 `env.ts`, with a default when development can do without it, document it in `.env.example`, and pass
-the parsed value to what needs it. The settings today: `API_PORT` (3001), `DATABASE_URL` (unset: PGlite), `PGLITE_DATA_DIR` (`<repo>/.data/pglite`). The e2e suite
-has its own `e2e/src/env.ts`.
+the parsed value to what needs it. The settings today: `API_PORT` (3001), `DATABASE_URL` (unset:
+PGlite), `PGLITE_DATA_DIR` (`<repo>/.data/pglite`). The e2e suite has its own `e2e/src/env.ts`.
 
 ## Database
 
-`createDb({ databaseUrl?, dataDir? })` (`packages/db/src/client.adapter.ts`) returns
+`createDb({ databaseUrl?, dataDir?, limits? })` (`packages/db/src/client.adapter.ts`) returns
 `Result<Database, DbUnavailable>` where `Database = { db, driver, migrate(), close() }`:
 
 - `databaseUrl` set: Postgres through `pg` (a pool). The API reads it from `DATABASE_URL`. The
