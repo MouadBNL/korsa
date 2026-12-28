@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { stationsQuery } from "../api/stations.ts";
+import { useHoldsFocus } from "../hooks/use-holds-focus.ts";
 import { useLink } from "../hooks/use-link.ts";
 import { useMapAddress } from "../hooks/use-map-address.effect.ts";
 import { useMapView } from "../hooks/use-map-view.ts";
@@ -27,25 +28,24 @@ import { StationsNotLoaded } from "./stations-not-loaded.tsx";
  */
 export function StationExplorer() {
   const stations = useQuery(stationsQuery);
-  const [retried, setRetried] = useState(false);
+  const retryButton = useHoldsFocus();
   const state = loadingState(stations);
-  if (state.type === "loaded") return <Explorer stations={state.stations} takesFocus={retried} />;
+  if (state.type === "loaded")
+    return <Explorer stations={state.stations} takesFocus={retryButton.holdsFocus} />;
   if (state.type === "loading") return <StationsLoading />;
   return (
     <StationsNotLoaded
       failures={stations.errorUpdateCount}
       retrying={stations.isFetching}
-      onRetry={() => {
-        setRetried(true);
-        void stations.refetch();
-      }}
+      onRetry={() => void stations.refetch()}
+      buttonFocus={retryButton.events}
     />
   );
 }
 
 type ExplorerProps = {
   stations: readonly Station[];
-  /** It takes the place of the button the rider has just pressed. */
+  /** It takes the place of the button that has the focus. */
   takesFocus: boolean;
 };
 

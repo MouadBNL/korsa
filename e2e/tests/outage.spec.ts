@@ -16,6 +16,10 @@ const KAMRA = "Taxis Kamra";
 const linkToKamra = async (page: Page) =>
   `/?lat=33.92409&lng=-6.91384&z=13.5&station=${await stationId(page, "way/744600047")}`;
 
+/** The rider comes back to the tab, and Korsa refreshes what is old. */
+const returnToTab = (page: Page) =>
+  page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+
 for (const { language, locale, message, tryAgain } of [
   {
     language: "English",
@@ -93,6 +97,39 @@ test("an API that never answers counts as one that is down", async ({ page }) =>
   await expect(pins(page)).toHaveCount(26);
 });
 
+test.describe("stations that come back by themselves", () => {
+  test("leave the focus where the rider has moved it since trying again", async ({ page }) => {
+    const outage = await stopStations(page);
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "Try again" });
+    await button.click();
+    // Once for the page, once for the button, and each a second time.
+    await expect.poll(outage.requests).toBe(4);
+    await expect(button).toBeEnabled();
+    const link = page.getByRole("link", { name: "System status" });
+    await link.focus();
+
+    await outage.end();
+    await returnToTab(page);
+    await expect(pins(page)).toHaveCount(26);
+    await expect(link).toBeFocused();
+  });
+
+  test("take over the focus from the button, though it was not pressed", async ({ page }) => {
+    const outage = await stopStations(page);
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "Try again" });
+    await expect.poll(outage.requests).toBe(2);
+    await expect(button).toBeEnabled();
+    await button.focus();
+
+    await outage.end();
+    await returnToTab(page);
+    await expect(pins(page)).toHaveCount(26);
+    await expect(page.getByRole("heading", { name: "13 stations in view" })).toBeFocused();
+  });
+});
+
 test("stations on screen stay when refreshing them fails", async ({ page }) => {
   await page.goto(await linkToKamra(page));
   await expect(card(page, KAMRA)).toBeVisible();
@@ -103,7 +140,7 @@ test("stations on screen stay when refreshing them fails", async ({ page }) => {
   const outage = await stopStations(page);
   // The rider comes back to the tab after a minute.
   await page.clock.setSystemTime(Date.now() + 60_000);
-  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await returnToTab(page);
   // Korsa asks twice before it gives up.
   await expect.poll(outage.requests).toBe(2);
   // Long enough for anything that should not be there to show.
