@@ -62,11 +62,11 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     // To its end before the API starts: only one process can open a PGlite directory.
     const seeding = spawnNode(["src/seed.ts"], apiEnv);
     cleanups.push(() => stop(seeding));
-    await finished(seeding);
+    await finished(seeding, "Seeding");
 
     const api = spawnNode(["src/main.ts"], apiEnv);
     cleanups.push(() => stop(api));
-    await listening(api, /api listening on/);
+    await listening(api, "The API", /api listening on/);
 
     const proxy = { "/rpc": { target: API_URL } };
     const web = await preview({
@@ -102,39 +102,50 @@ function collect(child: ChildProcess): () => string {
   return () => output;
 }
 
-/** Resolves once the child has done its work; rejects if it fails or takes too long. */
-async function finished(child: ChildProcess): Promise<void> {
+/**
+ * Waits for a child until `watch` calls one of the functions it is given. Rejects with `failure` and
+ * everything the child printed when it fails, or when it takes too long.
+ */
+async function waitFor(
+  child: ChildProcess,
+  name: string,
+  watch: (done: () => void, fail: (failure: string) => void, output: () => string) => void,
+): Promise<void> {
   const output = collect(child);
   await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      reject(new Error(`Seeding not done after ${String(START_TIMEOUT_MS)} ms:\n${output()}`));
-    }, START_TIMEOUT_MS);
-    // `close`, not `exit`: by then everything it printed has arrived.
-    child.once("close", (code) => {
+    const fail = (failure: string): void => {
       clearTimeout(timer);
-      if (code === 0) resolve();
-      else reject(new Error(`Seeding exited with ${String(code)}:\n${output()}`));
-    });
+      reject(new Error(`${name} ${failure}:\n${output()}`));
+    };
+    const timer = setTimeout(
+      () => fail(`not ready after ${String(START_TIMEOUT_MS)} ms`),
+      START_TIMEOUT_MS,
+    );
+    const done = (): void => {
+      clearTimeout(timer);
+      resolve();
+    };
+    watch(done, fail, output);
   });
 }
 
+/** Resolves once the child has done its work; rejects if it fails or takes too long. */
+const finished = (child: ChildProcess, name: string): Promise<void> =>
+  waitFor(child, name, (done, fail) => {
+    // `close`, not `exit`: by then everything it printed has arrived.
+    child.once("close", (code) => {
+      if (code === 0) done();
+      else fail(`exited with ${String(code)}`);
+    });
+  });
+
 /** Resolves once the child prints `ready`; rejects if it exits or takes too long first. */
-async function listening(child: ChildProcess, ready: RegExp): Promise<void> {
-  const output = collect(child);
-  await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      reject(new Error(`API not listening after ${String(START_TIMEOUT_MS)} ms:\n${output()}`));
-    }, START_TIMEOUT_MS);
+async function listening(child: ChildProcess, name: string, ready: RegExp): Promise<void> {
+  await waitFor(child, name, (done, fail, output) => {
     child.stdout?.on("data", () => {
-      if (ready.test(output())) {
-        clearTimeout(timer);
-        resolve();
-      }
+      if (ready.test(output())) done();
     });
-    child.once("exit", (code) => {
-      clearTimeout(timer);
-      reject(new Error(`API exited with ${String(code)} during startup:\n${output()}`));
-    });
+    child.once("exit", (code) => fail(`exited with ${String(code)} during startup`));
   });
   // From here on, only errors matter (a defect the API logs while a test runs).
   child.stderr?.on("data", (chunk: Buffer) => process.stderr.write(`[api] ${chunk.toString()}`));
