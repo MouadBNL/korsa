@@ -153,3 +153,20 @@ export async function hold(page: Page, address: string | RegExp) {
     for (const release of held) release();
   };
 }
+
+export type StationsOutage = {
+  /** From now on the stations load again. */
+  readonly end: () => Promise<void>;
+  /** How many times the page has asked for the stations during the outage. */
+  readonly requests: () => number;
+};
+
+/** The stations can't load from now on: the answer is a proxy's, whose API is down. */
+export async function stopStations(page: Page): Promise<StationsOutage> {
+  let requests = 0;
+  await page.route(STATIONS, (route) => {
+    requests += 1;
+    return route.fulfill({ status: 502, contentType: "text/plain", body: "" });
+  });
+  return { end: () => page.unroute(STATIONS), requests: () => requests };
+}

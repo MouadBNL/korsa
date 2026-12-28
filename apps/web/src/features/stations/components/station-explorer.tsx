@@ -17,6 +17,7 @@ import { StationCard } from "./station-card.tsx";
 import { StationList } from "./station-list.tsx";
 import { StationMap } from "./station-map.tsx";
 import { StationsLoading } from "./stations-loading.tsx";
+import { StationsNotLoaded } from "./stations-not-loaded.tsx";
 
 /**
  * Every station of the pilot on a map that opens on Rabat, and a list of those in view: beside the
@@ -25,18 +26,32 @@ import { StationsLoading } from "./stations-loading.tsx";
  */
 export function StationExplorer() {
   const stations = useQuery(stationsQuery);
-  const t = useTranslations("stations");
-  if (stations.isError) {
-    return (
-      <p role="alert" className="p-4">
-        {t("unreadable")}
-      </p>
-    );
-  }
-  return stations.isPending ? <StationsLoading /> : <Explorer stations={stations.data} />;
+  const [retried, setRetried] = useState(false);
+  const { data, errorUpdateCount: failures } = stations;
+  // First, so stations already here outlive a failed refresh.
+  if (data !== undefined) return <Explorer stations={data} takesFocus={retried} />;
+  // Not `isError`: that is false again while Korsa retries, and the message stays meanwhile. Paused:
+  // the connection is lost, so nothing is on its way.
+  if (failures === 0 && !stations.isPaused) return <StationsLoading />;
+  return (
+    <StationsNotLoaded
+      failures={failures}
+      retrying={stations.isFetching}
+      onRetry={() => {
+        setRetried(true);
+        void stations.refetch();
+      }}
+    />
+  );
 }
 
-function Explorer({ stations }: { stations: readonly Station[] }) {
+type ExplorerProps = {
+  stations: readonly Station[];
+  /** It takes the place of the button the rider has just pressed. */
+  takesFocus: boolean;
+};
+
+function Explorer({ stations, takesFocus }: ExplorerProps) {
   // Which station is open, for the map, the list and the card alike. It outlives the view.
   const link = useLink();
   const { container, map, failure, show } = useMap(() => startOf(stations, link.readNow()));
@@ -69,6 +84,7 @@ function Explorer({ stations }: { stations: readonly Station[] }) {
         <StationList
           stations={inView}
           followsMap={view !== null}
+          takesFocus={takesFocus}
           selectedId={link.stationId}
           onSelect={select}
         />
