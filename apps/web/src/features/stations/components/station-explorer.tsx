@@ -9,6 +9,7 @@ import { useMapView } from "../hooks/use-map-view.ts";
 import { useMap } from "../hooks/use-map.effect.ts";
 import { useReturnFocus } from "../hooks/use-return-focus.ts";
 import { startOf } from "../model/link.ts";
+import { loadingState } from "../model/loading.ts";
 import { mapProblem } from "../model/map-problem.ts";
 import { boxOfArea, stationsInView } from "../model/station.ts";
 import { AreaButtons } from "./area-buttons.tsx";
@@ -27,15 +28,12 @@ import { StationsNotLoaded } from "./stations-not-loaded.tsx";
 export function StationExplorer() {
   const stations = useQuery(stationsQuery);
   const [retried, setRetried] = useState(false);
-  const { data, errorUpdateCount: failures } = stations;
-  // First, so stations already here outlive a failed refresh.
-  if (data !== undefined) return <Explorer stations={data} takesFocus={retried} />;
-  // Not `isError`: that is false again while Korsa retries, and the message stays meanwhile. Paused:
-  // the connection is lost, so nothing is on its way.
-  if (failures === 0 && !stations.isPaused) return <StationsLoading />;
+  const state = loadingState(stations);
+  if (state.type === "loaded") return <Explorer stations={state.stations} takesFocus={retried} />;
+  if (state.type === "loading") return <StationsLoading />;
   return (
     <StationsNotLoaded
-      failures={failures}
+      failures={stations.errorUpdateCount}
       retrying={stations.isFetching}
       onRetry={() => {
         setRetried(true);

@@ -260,7 +260,7 @@ the layout does not jump.
   back to the tab or the page, or the connection returns. Nothing refreshes on a timer.
 - **A failed refresh changes nothing.** `isError` is also true when there is data and only its
   refresh failed, and it is false again during a retry. Read `data` first; without it,
-  `errorUpdateCount` says whether loading has failed (`StationExplorer`).
+  `errorUpdateCount` says whether loading has failed (`features/stations/model/loading.ts`).
 - **Skeletons, not spinners.** When something is genuinely loading, show `<Skeleton>` shaped like
   the content (`SystemStatus` and `StationsLoading` do). It says nothing about the data: a list that
   is loading is not an empty one. Route pending UI appears only after a delay
