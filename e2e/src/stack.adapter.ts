@@ -3,9 +3,10 @@
  *
  *   1. a throwaway PGlite directory in the OS temp dir (or `E2E_DATABASE_URL`, a real Postgres),
  *   2. a production build of the web app into that temp dir (Vite's `build()`, in this process),
- *   3. the API (`node apps/api/src/main.ts`, a child process) on `E2E_API_PORT`, which migrates
- *      the database as it starts,
- *   4. `vite preview` of the build (in this process) on `E2E_WEB_PORT`, proxying `/rpc` to the
+ *   3. the 26 stations in that database (`node apps/api/src/seed.ts`, what `pnpm db:seed` runs),
+ *      which migrates it first,
+ *   4. the API (`node apps/api/src/main.ts`, a child process) on `E2E_API_PORT`,
+ *   5. `vite preview` of the build (in this process) on `E2E_WEB_PORT`, proxying `/rpc` to the
  *      API like the dev server does.
  *
  * Nothing is shared with `pnpm dev`: other ports, another database, `.env` is not read and the
@@ -58,6 +59,11 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       build: { outDir, emptyOutDir: true },
     });
 
+    // To its end before the API starts: only one process can open a PGlite directory.
+    const seeding = spawnNode(["src/seed.ts"], apiEnv);
+    cleanups.push(() => stop(seeding));
+    await finished(seeding);
+
     const api = spawnNode(["src/main.ts"], apiEnv);
     cleanups.push(() => stop(api));
     await listening(api, /api listening on/);
@@ -94,6 +100,22 @@ function collect(child: ChildProcess): () => string {
   child.stdout?.on("data", append);
   child.stderr?.on("data", append);
   return () => output;
+}
+
+/** Resolves once the child has done its work; rejects if it fails or takes too long. */
+async function finished(child: ChildProcess): Promise<void> {
+  const output = collect(child);
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`Seeding not done after ${String(START_TIMEOUT_MS)} ms:\n${output()}`));
+    }, START_TIMEOUT_MS);
+    // `close`, not `exit`: by then everything it printed has arrived.
+    child.once("close", (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else reject(new Error(`Seeding exited with ${String(code)}:\n${output()}`));
+    });
+  });
 }
 
 /** Resolves once the child prints `ready`; rejects if it exits or takes too long first. */
