@@ -1,9 +1,10 @@
 /**
- * The stations can't load: Korsa says so, and recovers without a page refresh. Station names and OpenStreetMap records come from
+ * The stations can't load, or can't be refreshed: Korsa says so only when it has none to show, and
+ * recovers without a page refresh. Station names and OpenStreetMap records come from
  * research/grands-taxis/rabat-sale-temara.geojson.
  */
 import type { Page } from "@playwright/test";
-import { card, pin, pins, stationId, stopStations } from "../src/station-map.ts";
+import { card, pin, pins, rows, stationId, stopStations } from "../src/station-map.ts";
 import { expect, test } from "../src/test.ts";
 
 // Movements jump instead of gliding, so an assertion never reads the map half way.
@@ -67,6 +68,27 @@ test("a connection lost while the stations load is said, and they come once it i
   await context.setOffline(false);
   await expect(pins(page)).toHaveCount(26);
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("stations on screen stay when refreshing them fails", async ({ page }) => {
+  await page.goto(await linkToKamra(page));
+  await expect(card(page, KAMRA)).toBeVisible();
+  await expect(pins(page)).toHaveCount(26);
+  const names = await rows(page).allTextContents();
+  expect(names).toHaveLength(4);
+
+  const outage = await stopStations(page);
+  // The rider comes back to the tab after a minute.
+  await page.clock.setSystemTime(Date.now() + 60_000);
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  // Korsa asks twice before it gives up.
+  await expect.poll(outage.requests).toBe(2);
+  // Long enough for anything that should not be there to show.
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(card(page, KAMRA)).toBeVisible();
+  await expect(pins(page)).toHaveCount(26);
+  expect(await rows(page).allTextContents()).toEqual(names);
 });
 
 test.describe("on a phone", () => {

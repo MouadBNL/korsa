@@ -7,11 +7,10 @@ import { unwrapForQuery } from "../../../lib/query.adapter.ts";
 
 /**
  * Every station Korsa has, from the API: the only place the app reads them. No copy ships with the
- * app, so an outage shows. Nothing changes a station yet, so once they are here they stay fresh.
+ * app, so an outage shows.
  */
 export const stationsQuery = queryOptions<readonly Station[], ApiFailure<"stations.list">>({
   queryKey: ["stations"],
   queryFn: async () =>
     unwrapForQuery(await fromPromise(() => api.stations.list(), failureOf("stations.list"))),
-  staleTime: Number.POSITIVE_INFINITY,
 });
