@@ -30,7 +30,7 @@ condition (narrow with `assert(row !== undefined)` instead), no snapshots, no te
 | Web lib                    | `apps/web/src/lib/api-failure.test.ts`                           | The failure type computed from the contract, and `failureOf` on what the client can reject with.                                        |
 | Web component / hook       | `apps/web/src/features/system/components/system-status.test.tsx` | happy-dom + Testing Library (the `dom` project), `renderWithApp`, `fetch` stubbed with `rpcOutput` / `rpcError`. See "Frontend tests".  |
 | Design-system primitive    | `packages/ui/src/button.test.tsx`                                | happy-dom + Testing Library + user-event. Test behaviour the component adds (keyboard, ARIA, states), not markup.                       |
-| Journey (browser)          | `e2e/tests/health.spec.ts`                                       | Playwright on a production build and the real API. See "End-to-end".                                                                    |
+| Journey (browser)          | `e2e/tests/map.spec.ts`, `card.spec.ts`, `health.spec.ts`        | Playwright on a production build and the real API. See "End-to-end".                                                                    |
 
 Tests that touch the database get it from `createTestDb()` (directly or through `createTestApp()`).
 Each worker boots one in-memory PGlite, from a migrated snapshot cached in the OS temp dir (rebuilt
@@ -121,8 +121,16 @@ stops exactly what it started and deletes the directory. It reads no `.env` (`e2
 so it runs next to `pnpm dev`. Failed journeys keep a trace and a screenshot in
 `e2e/test-results/` (`pnpm -C e2e exec playwright show-trace <trace.zip>`).
 
-There is one journey so far, `e2e/tests/health.spec.ts`: the app loads, shows a healthy API, and
-keeps a picked theme across a reload. Add a journey for each flow a user performs end to end, in
+The journeys: `map.spec.ts` (the stations on the map), `list.spec.ts` (the list that follows it),
+`card.spec.ts` (a station's details, opened from either),
+`link.spec.ts` (the address: sharing it, reloading, Back and Forward),
+`background.spec.ts` (the map's background going missing and coming back, with the stand-in of
+`e2e/src/background.ts` for the service),
+`health.spec.ts` (`/system`: a healthy API, a picked theme kept across a reload) and
+`language.spec.ts`. `e2e/src/station-map.ts` finds the pins and the rows, and says which are in view. Import `test` and `expect` from
+`../src/test.ts`, not from `@playwright/test`: it blocks every request that leaves the app, so an
+outage of the map background cannot fail the suite. It covers the test's own `context` and its pages:
+for another language or motion use `test.use()`, never `browser.newContext()`. Add a journey for each flow a user performs end to end, in
 `e2e/tests/<name>.spec.ts`. Journeys share one database and run in parallel: create what you
 change, with unique names (`crypto.randomUUID()` in the title), and assert on what you created,
 not on counts.

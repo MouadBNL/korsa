@@ -1,0 +1,12 @@
+/* MapLibre's CSS is not in a cascade layer, so neither is this: it comes after and wins. */
+.maplibregl-map {
+  font: inherit;
+}
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background-color: var(--color-surface);
+  color: var(--color-fg-muted);
+  font-size: var(--text-sm);
+}
+.maplibregl-ctrl-attrib a {
+  color: inherit;
+}

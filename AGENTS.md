@@ -85,7 +85,8 @@ apps/api               Hono + oRPC server. src/modules/<name>/ holds features (i
                        API). One module today: system (the health check)
 apps/web               React 19 SPA. src/routes (thin file routes), src/features/<name>/
                        (components, hooks, model, api; index.ts = public API), src/lib (oRPC
-                       client, failure types, adapters), src/testing (component test helpers)
+                       client, map, failure types, adapters), src/messages (all interface text, English and
+                       French), src/testing (component test helpers)
 packages/ui            Design system: tokens (src/styles.css) + primitives on Base UI. No logic, no data
 packages/result        Result type: ok(), err(), fromThrowable(), fromPromise()
 packages/contracts     Zod schemas + the oRPC contract (`contract`, `ApiClient`), shared errors
@@ -125,8 +126,8 @@ Follow its recipe:
 | lint rule or boundary       | `tools/oxlint-plugin/src/`, root `vite.config.ts` | `docs/testing.md`, "Recipe: a lint rule and its canary case"      |
 
 `modules/system` (API) and `features/system` (web) are the worked example of a read through every
-layer: contract, procedure, `Result` mapped to a declared error, typed client, failure worded in
-`model/`, query, screen, tests and an e2e journey. The recipes add what a write needs (a table, a
+layer: contract, procedure, `Result` mapped to a declared error, typed client, message picked in
+`model/` and worded in `src/messages`, query, screen, tests and an e2e journey. The recipes add what a write needs (a table, a
 repo, a form).
 
 **Not built yet.** Do not look for these in the tree. Each has a recipe consistent with the rules,
@@ -157,7 +158,11 @@ convention with the rule that checks it).
   or `api/` (data access), never into components; no `fetch` outside `api/` and `src/lib`; no
   `useMemo`/`useCallback`/`memo` (React Compiler); styles use design tokens only (no Tailwind
   palette, no hard-coded colours or lengths); icons from `lucide-react`.
-- **Env in one place.** `process.env` is read only in `apps/<app>/src/env.ts` (Zod-validated).
+- **Text in two languages.** Every text a person reads goes in `apps/web/src/messages/en.ts` and
+  `fr.ts`, never in JSX or `model/`; a missing French one does not compile. Lay out with start and
+  end (`ms-4`), not left and right. See `docs/react.md`, "Interface text".
+- **Env in one place.** `process.env` (in the web app, `import.meta.env`) is read only in
+  `apps/<app>/src/env.ts` (Zod-validated).
 - **Boundaries.** Packages never import apps. `result` and `contracts` stay pure (no Node
   built-ins, no React, no IO; `PURE_PACKAGES` in `vite.config.ts`). In `apps/api`, import another
   module only via its `index.ts`; in `apps/web`, another feature only via its `index.ts`.

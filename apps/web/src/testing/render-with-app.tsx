@@ -6,12 +6,13 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { LanguageProvider } from "../features/language/index.ts";
 import { AppProviders } from "../lib/app-providers.tsx";
 import { createQueryClient } from "../lib/query-client.ts";
 
 /**
  * Renders `ui` with what app components expect around them: a router (memory history, so
- * `useRouter` and `<Link>` work) and a fresh QueryClient. Returns the router so a test can assert
+ * `useRouter` and `<Link>` work), a fresh QueryClient and the text in English. Returns the router so a test can assert
  * where a component navigated.
  */
 export async function renderWithApp(ui: ReactNode) {
@@ -22,9 +23,11 @@ export async function renderWithApp(ui: ReactNode) {
   });
   await router.load();
   const result = render(
-    <AppProviders queryClient={queryClient}>
-      <RouterProvider router={router} />
-    </AppProviders>,
+    <LanguageProvider>
+      <AppProviders queryClient={queryClient}>
+        <RouterProvider router={router} />
+      </AppProviders>
+    </LanguageProvider>,
   );
   return { ...result, router, queryClient };
 }

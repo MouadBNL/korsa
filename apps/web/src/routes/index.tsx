@@ -1,23 +1,29 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { healthQuery, SystemStatus } from "../features/system/index.ts";
-import { ThemePicker } from "../features/theme/index.ts";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
+import { LanguageSwitcher } from "../features/language/index.ts";
+import { readLink, StationExplorer, stationsQuery, writeLink } from "../features/stations/index.ts";
 
-/** `/`: whether the API is up, and the theme. Routes compose features; they hold no logic. */
+/** `/`: the stations of the pilot area on a map. The address holds its position and the open station. */
 export const Route = createFileRoute("/")({
-  // Starts the request on hover or navigation without holding the render: the page shows a
-  // skeleton until it answers.
-  loader: ({ context }) => {
-    void context.queryClient.prefetchQuery(healthQuery);
-  },
+  validateSearch: (search) => writeLink(readLink(search)),
+  // They ship with the app, so waiting for them takes no time. A failure stays on the query.
+  loader: ({ context }) => context.queryClient.prefetchQuery(stationsQuery),
   component: Home,
 });
 
 function Home() {
+  const t = useTranslations("system");
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-8 p-8">
-      <h1 className="text-2xl font-semibold">Korsa</h1>
-      <SystemStatus />
-      <ThemePicker />
+    // As tall as the screen. On a very short one it scrolls instead: a lower map can't fit an area.
+    <main className="flex h-dvh min-h-128 flex-col sm:min-h-80">
+      <header className="flex items-center gap-4 px-4 py-2">
+        <h1 className="text-xl font-semibold">Korsa</h1>
+        <Link to="/system" className="ms-auto text-sm text-fg-muted hover:text-fg">
+          {t("title")}
+        </Link>
+        <LanguageSwitcher />
+      </header>
+      <StationExplorer />
     </main>
   );
 }

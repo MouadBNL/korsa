@@ -154,9 +154,9 @@ adapter, `apps/api/src/orpc/result.adapter.ts`. The health check is the worked e
    TanStack Query the failure is `query.error` (`unwrapForQuery`, `apps/web/src/lib/query.adapter.ts`);
    for an action it is the `Err` of the `Result` the `api/` function returns.
 
-5. **Word** it once, in the feature's `model/`, with a `Record` over the reason union
+5. **Give it one message**, in the feature's `model/`, with a `Record` over the reason union
    (`apps/web/src/features/system/model/health.ts`), so a reason added in the contract does not
-   compile on the client until it has a sentence.
+   compile on the client until it has one. Its words are in `apps/web/src/messages`.
 
 API tests check the declared error directly: `const [error] = await safe(t.client.x.y())`, then
 `isDefinedError(error)` and `toMatchObject({ code, status, data })` (`docs/backend.md`, "Tests").
@@ -198,8 +198,8 @@ version). The example is a `notes.create` that refuses a title another note has.
    `toMatchObject({ code: "CONFLICT", status: 409, data: { reason: "title_taken" } })`. Verify:
    `vp -C apps/api test src/modules/<module>`.
 5. **Word it** on the web: `ApiFailure<"notes.create">` now holds
-   `{ type: "conflict"; reason: "title_taken" }`; add the sentence to the feature's `model/`
-   `Record` over the reasons and show it where it belongs (a reason about a field under that
+   `{ type: "conflict"; reason: "title_taken" }`; name its message in the feature's `model/`
+   `Record` over the reasons, write it in `src/messages/en.ts` and `fr.ts`, and show it where it belongs (a reason about a field under that
    field). Verify: `vp -C apps/web check` (a `Record` missing the reason does not compile) and
    `vp -C apps/web test`.
 
@@ -239,7 +239,8 @@ other (`NOT_FOUND`, `UNAUTHORIZED`, `FORBIDDEN` once the product has them):
 
 - **A conflict per procedure, reasons as literals**, as in "Recipe: a contract error". The
   service returns `{ type: "<reason>" }`; the router maps it with `respond`'s last argument.
-- **Every reason worded once**, in a `Record` over the reason union in a `model/` file, so a new
-  reason does not compile until it has a sentence, and every screen shows the same one.
+- **Every reason has one message**, in a `Record` over the reason union in a `model/` file, so a new
+  reason does not compile until it has one, and every screen shows the same. Its words are in
+  `src/messages` (`docs/react.md`, "Interface text").
 - **Predicted refusals.** A screen that can see a refusal coming (a name it knows is taken) builds
   the same failure value the server would answer, so it is placed and worded by the same code.

@@ -13,8 +13,10 @@ export function themeAttribute(preference: ThemePreference): "light" | "dark" | 
   return preference === "system" ? null : preference;
 }
 
-export const THEME_LABELS: Record<ThemePreference, string> = {
-  system: "System",
-  light: "Light",
-  dark: "Dark",
-};
+export type ColorScheme = "light" | "dark";
+
+/** What is on screen: the user's choice, or what the OS asks for. */
+export function colorScheme(preference: ThemePreference, osPrefersDark: boolean): ColorScheme {
+  if (preference === "system") return osPrefersDark ? "dark" : "light";
+  return preference;
+}
