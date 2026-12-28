@@ -14,6 +14,8 @@ browser ─ /rpc/* ─> Hono (app.ts) ─> oRPC handler ─> router ─> service
 | File                                  | Role                                                                          |
 | ------------------------------------- | ----------------------------------------------------------------------------- |
 | `apps/api/src/main.ts`                | Process entry: loads env, opens and migrates the db, serves, drains on signal |
+| `apps/api/src/startup.ts`             | `openDatabase()`: loads env, opens and migrates the db, or exits              |
+| `apps/api/src/seed.ts`                | Process entry of `pnpm db:seed`: runs the seeders, prints what they did       |
 | `apps/api/src/env.ts`                 | The only reader of `process.env`: a Zod schema, `loadEnv()` as `Result`       |
 | `apps/api/src/app.ts`                 | `createApp(deps)`: oRPC on `/rpc` (`RPC_PREFIX`); the one place defects log   |
 | `apps/api/src/context.ts`             | `Deps` (long-lived: `db`, `now`, `lifecycle`) and the per-request `Context`   |
@@ -21,8 +23,9 @@ browser ─ /rpc/* ─> Hono (app.ts) ─> oRPC handler ─> router ─> service
 | `apps/api/src/orpc/implementer.ts`    | `os`: the contract implemented with our `Context`                             |
 | `apps/api/src/orpc/procedures.ts`     | `respond`: a service's `Result` to the output or a declared error             |
 | `apps/api/src/orpc/result.adapter.ts` | `orThrow`: the one place that throws oRPC's declared errors                   |
-| `apps/api/src/errors.ts`              | The errors every service shares: `Unavailable`, `unavailable(reason)`         |
+| `apps/api/src/errors.ts`              | The errors every service shares: `Unavailable` and `Unexpected`               |
 | `packages/db/src/client.adapter.ts`   | `createDb()`: Postgres or PGlite, `migrate()`, `close()`                      |
+| `packages/db/src/seeders/`            | The seeders and `seed()`, which runs them in order (see "Seeding")            |
 | `packages/db/src/query.adapter.ts`    | `tryQuery`: constraint violations and an unreachable database as `Result`     |
 | `apps/api/src/testing/test-app.ts`    | `createTestApp()`: the whole API on a fresh database, for tests               |
 
@@ -43,6 +46,7 @@ One folder per feature in `apps/api/src/modules/<name>/`; other code imports onl
 
 `modules/system` is small: its service is `health.ts` and its repo, `system.repo.ts`, pings the
 database through `tryQuery`. Name files by role (`<name>.service.ts`) in a new module.
+`modules/stations` reads a table. It has no rules yet, so it has no service: its router calls its repo.
 
 ### Contract
 
@@ -100,27 +104,85 @@ receives (today `Context = Deps`; a per-request part such as a session is added 
 
 `apps/api/src/env.ts` is the only file in the API that reads `process.env`
 (`repo/no-process-env`). It parses it with a Zod schema into `Env` and returns
-`Result<Env, InvalidEnv>`; `main.ts` refuses to start on an error and prints which variables are
-wrong. Add a variable there, with a default when development can do without it, document it in
-`.env.example`, and pass the parsed value to what needs it. The settings today: `API_PORT`
-(3001), `DATABASE_URL` (unset: PGlite), `PGLITE_DATA_DIR` (`<repo>/.data/pglite`). The e2e suite
-has its own `e2e/src/env.ts`.
+`Result<Env, InvalidEnv>`; `openDatabase()` in `startup.ts`, which the server and `pnpm db:seed` both
+start with, stops the process on an error and prints which variables are wrong. Add a variable in
+`env.ts`, with a default when development can do without it, document it in `.env.example`, and pass
+the parsed value to what needs it. The settings today: `API_PORT` (3001), `DATABASE_URL` (unset:
+PGlite), `PGLITE_DATA_DIR` (`<repo>/.data/pglite`). The e2e suite has its own `e2e/src/env.ts`.
 
 ## Database
 
-`createDb({ databaseUrl?, dataDir? })` (`packages/db/src/client.adapter.ts`) returns
+`createDb({ databaseUrl?, dataDir?, limits? })` (`packages/db/src/client.adapter.ts`) returns
 `Result<Database, DbUnavailable>` where `Database = { db, driver, migrate(), close() }`:
 
-- `databaseUrl` set: Postgres through `pg` (a pool). The API reads it from `DATABASE_URL`.
+- `databaseUrl` set: Postgres through `pg` (a pool). The API reads it from `DATABASE_URL`. The
+  server must offer PostGIS, and the role must be allowed to turn it on.
 - otherwise PGlite (Postgres in WASM, in process), on disk in `dataDir`. `pnpm dev` uses
   `<repo>/.data/pglite` (git-ignored; delete it to start over). No Docker, no port. Only one
-  process can open a PGlite directory at a time.
+  process can open a PGlite directory at a time. Always open one with `openPgliteClient`: a
+  directory with PostGIS turned on does not open without the extension.
 
-`Db` is the Drizzle database type repos take. The API runs `migrate()` at startup; there is no
-separate migrate command. Migrations live in `packages/db/migrations/` (empty so far but
-for `.gitkeep`), generated by `pnpm -C packages/db generate` from `packages/db/src/schema/`
+Both are Postgres 19 with PostGIS 3.7, and a test fails when either is not
+(`packages/db/src/postgis.test.ts`). The first migration turns PostGIS on.
+
+**A local directory from before phase 02 must be deleted once** (`rm -r .data/pglite`): it was made
+by an older Postgres, and the API stops with "PGlite failed to initialize properly".
+
+To run Korsa on a real server, start the one of `compose.yaml` (Docker; its image is for Intel and
+AMD processors only):
+
+```sh
+docker compose up --detach --wait
+DATABASE_URL=postgres://korsa:korsa@localhost:5433/korsa pnpm db:seed    # once
+DATABASE_URL=postgres://korsa:korsa@localhost:5433/korsa pnpm dev
+docker compose down    # when done; add --volumes to delete its data
+```
+
+`DATABASE_URL` can go in `.env` instead. If port 5433 is taken, set `POSTGRES_PORT`, and the same
+port in `DATABASE_URL`.
+
+**A server that accepts and never answers** (paused, or cut off from the network) counts as
+unavailable too. `createDb({ limits })` says how long a query of `db` waits: `connectMs` for a
+connection, then `queryMs` for the answer. The API sets 3 s each (`apps/api/src/main.ts`), so it
+answers `SERVICE_UNAVAILABLE` after 6 s at most, before the web app gives up on it (8 s,
+`docs/react.md`, "Data and speed"): keep that order when you change either. Migrations and
+`pnpm db:seed` have no limit. A request that needs longer needs another design, not a higher limit.
+
+`Db` is the Drizzle database type repos take. The API and `pnpm db:seed` run `migrate()` first;
+there is no separate migrate command. Migrations live in `packages/db/migrations/`, generated by
+`pnpm -C packages/db generate` from `packages/db/src/schema/`
 (recipe: `docs/architecture.md`, "Recipe: a table and its first migration"). Read each generated
 migration and commit it; never edit one that has run anywhere else.
+
+### Seeding
+
+`pnpm db:seed` applies pending migrations, then runs the seeders of `packages/db/src/seeders/` in
+order. Today there is one: the 26 stations of `research/grands-taxis/rabat-sale-temara.geojson`,
+real starting data that no rider has verified yet. Run it once in a new checkout, and once in
+production.
+
+- **Stop `pnpm dev` first** when you use PGlite. Only one process can open its directory, and
+  nothing warns you: the command looks as if it worked, but two processes writing to the same files
+  can damage them.
+- It uses the API's settings: PGlite in `.data/pglite`, or the server `DATABASE_URL` names.
+- It is safe to run again. It skips a station whose OpenStreetMap address is already there, and
+  never updates or deletes one.
+- It checks the whole file, then adds all of it or nothing. When a record is wrong, it names it and
+  exits with 1.
+
+Migrations never add content, the API never seeds, and a database that was never seeded has no
+stations. To add a seeder: `docs/architecture.md`, "Recipe: a seeder".
+
+### Stations
+
+`packages/db/src/schema/stations.ts` has the fields of `Station` in `@korsa/domain`. A position is a
+PostGIS point: `x` is the longitude, `y` the latitude. Its index covers `position::geography`, which
+measures in metres; a search by distance must use the same cast to benefit from it.
+
+`stations.list` (`apps/api/src/modules/stations/`) takes no input and returns them all, sorted by ID:
+the order in which they were added, so that of the seeded file. Its repo names the coordinates `lng`
+and `lat`, and nothing outside `packages/db` and that repo sees `x` and `y`. The web app reads the
+stations only from there and has no copy to fall back on.
 
 ### Repos
 
@@ -130,15 +192,15 @@ A repo function takes `db` first and only queries; the service decides what the 
 - a declared constraint rejected the write: `Err<ConstraintViolation>`, `{ type:
   "unique_violation" | "foreign_key_violation" | "check_violation" | "not_null_violation",
   constraint, table, detail }`;
-- the database cannot be reached (connection refused or lost, server shutting down):
-  `Err<DbUnavailable>`, `{ type: "db_unavailable", cause }`;
+- the database cannot be reached (connection refused or lost, server shutting down) or does not
+  answer in time: `Err<DbUnavailable>`, `{ type: "db_unavailable", cause }`;
 - anything else (SQL error, missing table, a bug): a defect, rethrown. Do not catch it; `app.ts`
   logs it and answers 500.
 
 Put every query whose failure the caller should see through `tryQuery` (reads too: a read on a
 database that is down should answer `SERVICE_UNAVAILABLE`, not 500). A repo maps the result to
-errors of its own; this one uses `unexpected()`, which the first repo adds
-(`docs/errors.md`, "Recipe: a shared error"):
+errors of its own, with `unavailable()` and `unexpected()` for what no caller can act on
+(`apps/api/src/modules/stations/stations.repo.ts` is a read; this is a write):
 
 ```ts
 import {
@@ -182,7 +244,7 @@ export async function insertNote(
 }
 ```
 
-(`notes` is an example; there are no tables yet.)
+(`notes` is an example; the one table today is `stations`.)
 
 - **Compare `constraint` with the constant the schema exports** (`NOTES_TITLE_UNIQUE`), never a
   string literal, and check `failure.type` first: `DbUnavailable` has no `constraint`.
@@ -194,9 +256,9 @@ export async function insertNote(
 
 ### Transactions and locking (not built yet)
 
-Nothing writes yet, so there is no transaction helper. When the first write that needs
-one arrives, add it to `packages/db` as an adapter, because Drizzle signals a rollback by
-throwing:
+The only write today is one statement (a seeder's insert), so there is no transaction helper.
+When the first write that needs one arrives, add it to `packages/db` as an adapter,
+because Drizzle signals a rollback by throwing:
 
 - **`inTransaction(db, async (tx) => Result)`**: the callback returns a `Result`; an `Err` rolls
   back (Drizzle's own `db.transaction` would commit it), a throw too. Implement it in

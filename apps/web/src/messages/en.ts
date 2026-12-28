@@ -56,7 +56,7 @@ export const en = {
       nearbyStreet: "Nearby street",
       coordinates: "Coordinates",
       position: "Position",
-      positionSource: {
+      positionKind: {
         point: "A point placed on the map",
         areaCentre: "Approximate: the centre of an area",
       },
@@ -68,7 +68,9 @@ export const en = {
     /** Above the map, when a link names a station that is not, or no longer, in the data. */
     unknownStation: "Korsa doesn’t have the station this link points to.",
     credit: "Unverified stations © OpenStreetMap contributors",
-    unreadable: "Korsa can’t read its station data.",
+    /** In the place of the map and the list, whatever the reason. */
+    notLoaded: "Korsa can’t load the stations right now.",
+    tryAgain: "Try again",
   },
   /** In the place of a page that can't show. */
   page: {

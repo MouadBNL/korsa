@@ -1,20 +1,25 @@
+import type { Station } from "@korsa/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { stationsQuery } from "../api/stations.ts";
+import { useHoldsFocus } from "../hooks/use-holds-focus.ts";
 import { useLink } from "../hooks/use-link.ts";
 import { useMapAddress } from "../hooks/use-map-address.effect.ts";
 import { useMapView } from "../hooks/use-map-view.ts";
 import { useMap } from "../hooks/use-map.effect.ts";
 import { useReturnFocus } from "../hooks/use-return-focus.ts";
 import { startOf } from "../model/link.ts";
+import { loadingState } from "../model/loading.ts";
 import { mapProblem } from "../model/map-problem.ts";
-import { boxOfArea, stationsInView, type Station } from "../model/station.ts";
+import { boxOfArea, stationsInView } from "../model/station.ts";
 import { AreaButtons } from "./area-buttons.tsx";
 import { MapLegend } from "./map-legend.tsx";
 import { StationCard } from "./station-card.tsx";
 import { StationList } from "./station-list.tsx";
 import { StationMap } from "./station-map.tsx";
+import { StationsLoading } from "./stations-loading.tsx";
+import { StationsNotLoaded } from "./stations-not-loaded.tsx";
 
 /**
  * Every station of the pilot on a map that opens on Rabat, and a list of those in view: beside the
@@ -23,19 +28,28 @@ import { StationMap } from "./station-map.tsx";
  */
 export function StationExplorer() {
   const stations = useQuery(stationsQuery);
-  const t = useTranslations("stations");
-  if (stations.isError) {
-    return (
-      <p role="alert" className="p-4">
-        {t("unreadable")}
-      </p>
-    );
-  }
-  // The route's loader waits for the stations, so this does not show.
-  return stations.isPending ? null : <Explorer stations={stations.data} />;
+  const retryButton = useHoldsFocus();
+  const state = loadingState(stations);
+  if (state.type === "loaded")
+    return <Explorer stations={state.stations} takesFocus={retryButton.holdsFocus} />;
+  if (state.type === "loading") return <StationsLoading />;
+  return (
+    <StationsNotLoaded
+      failures={stations.errorUpdateCount}
+      retrying={stations.isFetching}
+      onRetry={() => void stations.refetch()}
+      buttonFocus={retryButton.events}
+    />
+  );
 }
 
-function Explorer({ stations }: { stations: readonly Station[] }) {
+type ExplorerProps = {
+  stations: readonly Station[];
+  /** It takes the place of the button that has the focus. */
+  takesFocus: boolean;
+};
+
+function Explorer({ stations, takesFocus }: ExplorerProps) {
   // Which station is open, for the map, the list and the card alike. It outlives the view.
   const link = useLink();
   const { container, map, failure, show } = useMap(() => startOf(stations, link.readNow()));
@@ -68,6 +82,7 @@ function Explorer({ stations }: { stations: readonly Station[] }) {
         <StationList
           stations={inView}
           followsMap={view !== null}
+          takesFocus={takesFocus}
           selectedId={link.stationId}
           onSelect={select}
         />

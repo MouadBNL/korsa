@@ -1,0 +1,28 @@
+# A real Postgres server for running Korsa locally, instead of the in-process PGlite (docs/backend.md,
+# "Database"). Optional: `pnpm dev` and the tests need no Docker.
+#
+#   docker compose up --detach --wait    start it, and wait until it answers
+#   docker compose down                  stop it (add --volumes to delete its data)
+services:
+  postgres:
+    # The major versions PGlite has (pnpm-workspace.yaml), and the image `pnpm test:postgres` uses
+    # (e2e/src/env.ts): change them together. Published for Intel and AMD processors only.
+    image: postgis/postgis:19-3.7
+    platform: linux/amd64
+    environment:
+      POSTGRES_USER: korsa
+      POSTGRES_PASSWORD: korsa
+    ports:
+      # 5433, so that it runs next to a Postgres already on 5432.
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the image's first-start server listens on a socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "korsa"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  postgres:

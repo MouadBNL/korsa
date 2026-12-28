@@ -54,9 +54,9 @@ external stores built with `lib/stored-preference.ts` and read with `useSyncExte
 | Route files, components and hooks stay small                               | **[check]** `max-lines`, `max-lines-per-function`, `complexity` |
 | File names are kebab-case (route files excepted)                           | **[check]** `unicorn/filename-case`                             |
 
-`model/` may import workspace packages (`@korsa/contracts` for an input schema, `@korsa/result`) and
-types from `lib/` (`ApiFailure`); the externals rule counts npm packages only. Everything else on
-this page is a guideline; `docs/conventions.md` lists each one.
+`model/` may import workspace packages (`@korsa/domain` for what a station is, `@korsa/contracts` for
+an input schema, `@korsa/result`) and types from `lib/` (`ApiFailure`); the externals rule counts npm
+packages only. Everything else on this page is a guideline; `docs/conventions.md` lists each one.
 
 ### Routes are thin
 
@@ -245,7 +245,7 @@ the layout does not jump.
   options; the component reads the same options with `useQuery`/`useSuspenseQuery`.
 
   ```ts
-  // Start the request, do not block the navigation (`/system` does this for health):
+  // Start the request, do not block the navigation (the map and `/system` do this):
   loader: ({ context }) => { void context.queryClient.prefetchQuery(healthQuery); },
   // For data the page cannot render without, block instead:
   loader: ({ context }) => context.queryClient.ensureQueryData(thingQuery(id)),
@@ -256,9 +256,18 @@ the layout does not jump.
   navigation (never `onClick={() => navigate(...)}` on a div) so preloading works.
 - **The router does not cache on top of Query** (`defaultPreloadStaleTime: 0`); Query owns
   freshness. The default `staleTime` (30 s) is set in `lib/query-client.ts`, so moving between
-  pages reads the cache.
+  pages reads the cache. Older data stays on screen while Query refreshes it: when the rider comes
+  back to the tab or the page, or the connection returns. Nothing refreshes on a timer.
+- **A failed refresh changes nothing.** `isError` is also true when there is data and only its
+  refresh failed, and it is false again during a retry. Read `data` first; without it,
+  `errorUpdateCount` says whether loading has failed (`features/stations/model/loading.ts`).
+- **No request waits for ever.** One that has no whole answer after 8 seconds fails as `unreachable`
+  (`lib/orpc.ts`). The API gives up on its database before that (`docs/backend.md`, "Database"), so its
+  own error normally arrives. Query asks once more a second later, so a rider waits 17 seconds at
+  most before a page says that it can't load.
 - **Skeletons, not spinners.** When something is genuinely loading, show `<Skeleton>` shaped like
-  the content (`SystemStatus` does). Route pending UI appears only after a delay
+  the content (`SystemStatus` and `StationsLoading` do). It says nothing about the data: a list that
+  is loading is not an empty one. Route pending UI appears only after a delay
   (`defaultPendingMs`, 500 ms) and then stays a minimum time (`defaultPendingMinMs`), so fast
   navigations never flash.
 - **A loading state is acceptable** only for data that cannot be preloaded (first visit, search
@@ -332,7 +341,9 @@ The client follows `docs/errors.md`: failures are values, typed from the contrac
   second type argument (`queryOptions<Note[], ListFailure>`).
 - The feature's `model/` picks the message of every failure, with a `Record` over the reason or type
   union (`features/system/model/health.ts`): a reason added in the contract does not compile until
-  it has a message. The component words it (see "Interface text").
+  it has a message. The component words it (see "Interface text"). When the screen says the same
+  whatever the reason, because the rider can only try again, there is nothing to pick: the component
+  words that one message (`StationsNotLoaded`). Use the `Record` as soon as one reason deserves its own.
 - A loader or `beforeLoad` failure, a page whose code did not download and a defect while rendering
   show `PageProblem` (`router.tsx`), unless the route has its own `errorComponent`. An address that
   does not exist shows it too.

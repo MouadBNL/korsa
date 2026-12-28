@@ -1,5 +1,5 @@
+import type { Station } from "@korsa/domain";
 import { useRef } from "react";
-import type { Station } from "../model/station.ts";
 
 /** Ids of the elements that can get the focus back when the card closes. */
 export const LIST_HEADING_ID = "stations-in-view";

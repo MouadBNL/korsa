@@ -6,8 +6,9 @@
  * `tryQuery` sorts them in three:
  * - a constraint the schema declares rejected the write: `Err<ConstraintViolation>`, for the repo
  *   to turn into an error of its own (a taken name, a missing parent);
- * - the database cannot be reached (connection refused or lost, server shutting down):
- *   `Err<DbUnavailable>`, which a service reports as "unavailable, try again";
+ * - the database cannot be reached (connection refused or lost, server shutting down) or takes
+ *   longer than its `DbLimits`: `Err<DbUnavailable>`, which a service reports as "unavailable, try
+ *   again";
  * - anything else (a syntax error, a missing table, a bug): a defect, rethrown untouched, so it
  *   reaches the API's top-level handler and becomes a 500. Do not catch it anywhere else.
  *
@@ -43,6 +44,19 @@ const UNAVAILABLE = new Set([
   "EPIPE",
 ]);
 
+/**
+ * What node-postgres says of a server that is not there in errors of its own, which have no code:
+ * their text is all there is to know them by. `client.adapter.test.ts` meets each of them, so an
+ * upgrade that words one differently does not go unnoticed.
+ */
+const LOST_CONNECTION = new Set([
+  "Connection terminated unexpectedly",
+  // The limits of `DbLimits`: on a query, on a new connection, and on the wait for one in use.
+  "Query read timeout",
+  "Connection terminated due to connection timeout",
+  "timeout exceeded when trying to connect",
+]);
+
 type ViolationType = (typeof VIOLATIONS)[keyof typeof VIOLATIONS];
 
 export type ConstraintViolation = {
@@ -70,9 +84,13 @@ const isViolationCode = (code: string): code is keyof typeof VIOLATIONS =>
 
 const isUnavailableCode = (code: string): boolean => code.startsWith("08") || UNAVAILABLE.has(code);
 
+const isLostConnection = (cause: unknown): boolean =>
+  cause instanceof Error && LOST_CONNECTION.has(cause.message);
+
 /** Classifies a thrown value; `undefined` when it is a defect. */
 function toQueryFailure(thrown: unknown): QueryFailure | undefined {
   const cause = thrown instanceof DrizzleQueryError ? thrown.cause : thrown;
+  if (isLostConnection(cause)) return { type: "db_unavailable", cause };
   const parsed = DriverError.safeParse(cause);
   if (!parsed.success) return undefined;
   const { code, constraint, column, table, detail } = parsed.data;

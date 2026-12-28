@@ -1,13 +1,14 @@
 /**
  * Sharing what is on screen: the address holds the map position and the open station, and nothing
- * else. Station names and ids come from research/grands-taxis/rabat-sale-temara.geojson.
+ * else. Station names and OpenStreetMap records come from
+ * research/grands-taxis/rabat-sale-temara.geojson.
  */
 import type { Page } from "@playwright/test";
+import { holdMapCode, stationId } from "../src/requests.ts";
 import {
   boxOf,
   card,
   EDGES,
-  holdMapCode,
   pin,
   pins,
   press,
@@ -23,7 +24,8 @@ import { expect, test } from "../src/test.ts";
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 const KAMRA = "Taxis Kamra";
-const KAMRA_ID = "way/744600047";
+/** Its OpenStreetMap record, which identified it in the links of phase 01. */
+const KAMRA_RECORD = "way/744600047";
 
 async function open(page: Page, address: string) {
   await page.goto(address);
@@ -86,7 +88,8 @@ test("a copied address opens the same map and the same card in a new tab", async
 
   await zoomUntilApart(page, pin(page, CLOSE[0]), pin(page, CLOSE[1]));
   await pin(page, "station des grands taxis").click();
-  await expect(page).toHaveURL(/station=way%2F845666997/);
+  const id = await stationId(page, "way/845666997");
+  await expect(page).toHaveURL(new RegExp(`station=${id}$`));
   await settled(page);
   const closer = await context.newPage();
   await open(closer, page.url());
@@ -265,7 +268,8 @@ test("going back before the map's code has loaded brings the earlier view back",
 });
 
 test("a link to an unknown station says so above a working map and list", async ({ page }) => {
-  await open(page, "/?lat=34.0353&lng=-6.8065&z=13&station=node/1");
+  // A link made during phase 01, to a station Korsa still has: it names the station the old way.
+  await open(page, `/?lat=34.0353&lng=-6.8065&z=13&station=${KAMRA_RECORD}`);
   const message = page.getByRole("alert");
   await expect(message).toHaveText("Korsa doesn’t have the station this link points to.");
   const [messageBox, mapBox] = [await boxOf(message), await boxOf(stationMap(page))];
@@ -296,7 +300,7 @@ for (const { broken, address } of [
     await expect(pin(page, "Petit Taxi Temara")).not.toBeInViewport();
 
     const separator = address.includes("?") ? "&" : "?";
-    await open(page, `${address}${separator}station=node/8744658301`);
+    await open(page, `${address}${separator}station=${await stationId(page, "node/8744658301")}`);
     const name = "موقف الطاكسيات الكبيرة - تالوين";
     await expect(card(page, name)).toBeVisible();
     // In the middle of the map, so the card at its side does not cover it.
@@ -324,7 +328,7 @@ for (const { locale, edited, heading, unknown } of [
     test.use({ locale });
 
     test("the same link reads in the language of whoever opens it", async ({ page }) => {
-      const link = `/?lat=33.92409&lng=-6.91384&z=13.5&station=${encodeURIComponent(KAMRA_ID)}`;
+      const link = `/?lat=33.92409&lng=-6.91384&z=13.5&station=${await stationId(page, KAMRA_RECORD)}`;
       await open(page, link);
       await expect(card(page, KAMRA)).toContainText(edited);
       await expect(page.getByRole("heading", { name: heading })).toBeVisible();
@@ -341,7 +345,8 @@ test.describe("in a window that changes size", () => {
 
   test("the address stays, and the map returns to it", async ({ page }) => {
     // The whole pilot area: a wide window can't show it from this far, so the map has to zoom in.
-    await open(page, `/?lat=33.9851&lng=-6.8517&z=9&station=${KAMRA_ID}`);
+    const id = await stationId(page, KAMRA_RECORD);
+    await open(page, `/?lat=33.9851&lng=-6.8517&z=9&station=${id}`);
     const [before, address] = [await places(page), page.url()];
     expect(address).toContain("z=9&");
     for (const viewport of [
@@ -396,14 +401,14 @@ test("Back returns to the station from the system page and from OpenStreetMap", 
 
 test("a link still opens its station when the browser can't draw a map", async ({ page }) => {
   await withoutWebGL(page);
-  const address = `/?lat=33.9851&lng=-6.8517&z=13&station=${encodeURIComponent(KAMRA_ID)}`;
-  await page.goto(address);
+  const position = "/?lat=33.9851&lng=-6.8517&z=13";
+  await page.goto(`${position}&station=${await stationId(page, KAMRA_RECORD)}`);
   await expect(page.getByRole("status")).toHaveText("This browser can’t show the map.");
   await expect(card(page, KAMRA)).toBeVisible();
   await rowButton(page, "Taxis").click();
   await expect(card(page, "Taxis")).toBeVisible();
   // The position is not lost for whoever gets the link next.
-  await expect(page).toHaveURL(/lat=33.9851&lng=-6.8517&z=13&station=way%2F1191600210/);
+  await expect(page).toHaveURL(`${position}&station=${await stationId(page, "way/1191600210")}`);
 });
 
 test.describe("on a phone", () => {

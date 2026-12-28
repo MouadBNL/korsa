@@ -10,6 +10,7 @@
     "check:static": "vp check vite.config.ts knip.config.ts .jscpd.json tsconfig.json tsconfig.base.json package.json pnpm-workspace.yaml README.md AGENTS.md CLAUDE.md BRIEF.md ARCHITECTURE.md GLOSSARY.md docs specs",
     "e2e": "pnpm --filter @korsa/e2e e2e",
     "test:postgres": "pnpm --filter @korsa/e2e test:postgres",
+    "db:seed": "pnpm -C apps/api db:seed",
     "fix": "vp check --fix",
     "prepare": "vp config --no-agent"
   },

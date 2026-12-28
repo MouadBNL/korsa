@@ -1,10 +1,10 @@
+import type { Station } from "@korsa/domain";
 import { createPortal } from "react-dom";
 import type { MapHandle } from "../../../lib/map.ts";
 import { useMarker } from "../hooks/use-marker.effect.ts";
 import { pinId } from "../hooks/use-return-focus.ts";
 import { useStationLabel } from "../hooks/use-station-label.ts";
 import { taxiTypeDescription } from "./taxi-type-ids.ts";
-import type { Station } from "../model/station.ts";
 import { TaxiTypeDot } from "./taxi-type-dot.tsx";
 
 export type StationPinProps = {

@@ -1,5 +1,6 @@
+import type { Station } from "@korsa/domain";
 import { useTranslations } from "use-intl";
-import { stationLabel, type Station } from "../model/station.ts";
+import { stationLabel } from "../model/station.ts";
 
 /** Words what to call a station: its name, or that it has none and where it is. */
 export function useStationLabel(): (station: Station) => string {

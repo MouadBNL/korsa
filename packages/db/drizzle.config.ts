@@ -1,8 +1,7 @@
 /**
  * drizzle-kit config. `pnpm -C packages/db generate` diffs `src/schema` against the committed
- * snapshots and writes a new SQL migration to `migrations/` (empty so far, kept by its
- * `.gitkeep`). Generating needs no database; `createDb().migrate()` applies the migrations at
- * startup.
+ * snapshots and writes a new SQL migration to `migrations/`. Generating needs no database;
+ * `createDb().migrate()` applies the migrations at startup.
  */
 import { defineConfig } from "drizzle-kit";
 import { DB_SCHEMA } from "./src/schema/index.ts";

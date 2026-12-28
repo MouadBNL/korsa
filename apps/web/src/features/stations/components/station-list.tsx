@@ -1,7 +1,7 @@
+import type { Station } from "@korsa/domain";
 import { useTranslations } from "use-intl";
 import { LIST_HEADING_ID, rowId } from "../hooks/use-return-focus.ts";
 import { useStationLabel } from "../hooks/use-station-label.ts";
-import type { Station } from "../model/station.ts";
 import { taxiTypeDescription } from "./taxi-type-ids.ts";
 import { LIST_COLUMN } from "./side-column.ts";
 import { TaxiTypeDot } from "./taxi-type-dot.tsx";
@@ -10,13 +10,23 @@ export type StationListProps = {
   stations: readonly Station[];
   /** Whether a map says which stations these are. Without one they are all of them. */
   followsMap: boolean;
+  /** Whether its heading gets the focus when the list appears. */
+  takesFocus: boolean;
   selectedId: string | null;
   /** A row was pressed: its station, and the row's id. */
   onSelect: (station: Station, rowId: string) => void;
 };
 
+const focus = (heading: HTMLElement | null) => heading?.focus({ preventScroll: true });
+
 /** The stations in view, in words. Fills the room it is given and scrolls inside it. */
-export function StationList({ stations, followsMap, selectedId, onSelect }: StationListProps) {
+export function StationList({
+  stations,
+  followsMap,
+  takesFocus,
+  selectedId,
+  onSelect,
+}: StationListProps) {
   const t = useTranslations("stations");
   const labelOf = useStationLabel();
   const count = stations.length;
@@ -27,7 +37,8 @@ export function StationList({ stations, followsMap, selectedId, onSelect }: Stat
     >
       <h2
         id={LIST_HEADING_ID}
-        // Gets the focus when the card closes on a station that has left the list.
+        ref={takesFocus ? focus : null}
+        // Also gets the focus when the card closes on a station that has left the list.
         tabIndex={-1}
         // Announced when the map has moved: the only sign of it for someone who can't see the map.
         aria-live="polite"

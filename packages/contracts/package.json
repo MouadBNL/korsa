@@ -10,6 +10,7 @@
     "check:static": "vp check"
   },
   "dependencies": {
+    "@korsa/domain": "workspace:*",
     "@orpc/contract": "catalog:",
     "zod": "catalog:"
   },

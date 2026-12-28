@@ -146,6 +146,11 @@ export const REACT_CASES: readonly Case[] = [
         lines("export const now = (): number => Date.now();"),
         "repo/pure-model",
       ),
+      fires(
+        "packages/domain/src/canary-clock.ts",
+        lines("export const now = (): number => Date.now();"),
+        "repo/pure-model",
+      ),
       passes(
         `${FEATURE}/model/later.ts`,
         lines(

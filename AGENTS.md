@@ -40,6 +40,7 @@ Run from the repo root. Toolchain is Vite+ (`vp`), package manager pnpm 12, Node
 | ----------------------------------------- | --------------------------------------------------------------------------------------- |
 | `vp install`                              | Install dependencies and the pre-commit hook. Run after pulling.                        |
 | `pnpm dev`                                | API on `API_PORT` (3001) + web on `WEB_PORT` (5173); the web dev server proxies `/rpc`  |
+| `pnpm db:seed`                            | Fill the database with the 26 stations. Safe to run again. Stop `pnpm dev` first        |
 | `pnpm -C packages/db generate`            | New SQL migration from `packages/db/src/schema` changes. Commit it.                     |
 | `pnpm check`                              | Everything: format, lint, types, boundaries, tests, canary, Knip, duplicates. Cached.   |
 | `pnpm fix`                                | Apply formatting and safe lint fixes (`vp check --fix`).                                |
@@ -82,16 +83,17 @@ green; fix the code. `vp check` is a built-in command; `vp run check` / `pnpm ch
 
 ```
 apps/api               Hono + oRPC server. src/modules/<name>/ holds features (index.ts = public
-                       API). One module today: system (the health check)
+                       API): stations, and system (the health check)
 apps/web               React 19 SPA. src/routes (thin file routes), src/features/<name>/
                        (components, hooks, model, api; index.ts = public API), src/lib (oRPC
                        client, map, failure types, adapters), src/messages (all interface text, English and
                        French), src/testing (component test helpers)
 packages/ui            Design system: tokens (src/styles.css) + primitives on Base UI. No logic, no data
 packages/result        Result type: ok(), err(), fromThrowable(), fromPromise()
+packages/domain        What a station is: Zod schemas shared by the database, the API and its clients. Pure
 packages/contracts     Zod schemas + the oRPC contract (`contract`, `ApiClient`), shared errors
-packages/db            createDb() (Postgres or PGlite), tryQuery, migrations, test DBs
-                       (@korsa/db/testing). No tables yet: src/schema/ is where the first one goes
+packages/db            createDb() (Postgres or PGlite, both with PostGIS), tryQuery, migrations, test DBs
+                       (@korsa/db/testing). src/schema/ (tables: stations), src/seeders/ (starting data)
 e2e                    Playwright journeys (`pnpm e2e`) and `pnpm test:postgres`; src/ starts the stack
 tools/oxlint-plugin    Repo lint rules: repo/no-throw, no-effect, effect-file, no-manual-memo,
                        pure-model, test-hygiene, no-process-env, boundaries, design-tokens
@@ -101,6 +103,7 @@ tools/workspace-check  Fails on a dependency version written outside the catalog
 research/              Source data and its provenance (OpenStreetMap, ODbL). Never reformatted
 specs/                 The roadmap and handoff rules. The specs are GitHub issues
 docs/adr/              Decision records
+compose.yaml           A real Postgres with PostGIS to run Korsa on (docs/backend.md, "Database"). Optional
 vite.config.ts         Root config: fmt, lint rules, boundaries, size limits, task cache, staged
 knip.config.ts         Dead code: unused files, exports, dependencies (docs/conventions.md)
 pnpm-workspace.yaml    Workspaces + the catalog (every dependency version, declared once)
@@ -117,6 +120,7 @@ Follow its recipe:
 | The first...                | Goes in                                           | Recipe                                                            |
 | --------------------------- | ------------------------------------------------- | ----------------------------------------------------------------- |
 | table                       | `packages/db/src/schema/<name>.ts`                | `docs/architecture.md`, "Recipe: a table and its first migration" |
+| seeder (starting data)      | `packages/db/src/seeders/<name>.ts`               | `docs/architecture.md`, "Recipe: a seeder"                        |
 | API procedure               | `packages/contracts/src/<name>.ts`, then a module | `docs/architecture.md`, "Recipe: an API module"                   |
 | expected error              | the procedure's `.errors({...})`                  | `docs/errors.md`, "Recipe: a contract error"                      |
 | error every service returns | `apps/api/src/errors.ts`, `orpc/procedures.ts`    | `docs/errors.md`, "Recipe: a shared error"                        |
@@ -136,8 +140,7 @@ permissions ("Recipe: permissions", and `docs/react.md`, "Recipe: gating control
 live updates (`docs/backend.md`, "Recipe: live updates"), a local data layer with optimistic writes
 (`docs/react.md`), transactions (`docs/backend.md`, "Transactions and locking"), branded IDs and
 `newId()` (`docs/architecture.md`, table recipe), form primitives and other UI primitives (dialog,
-menu, input: `docs/architecture.md`, "Recipe: a UI primitive"). `packages/domain` arrives in phase
-02 and `apps/mobile` in phase 12.
+menu, input: `docs/architecture.md`, "Recipe: a UI primitive"). `apps/mobile` arrives in phase 12.
 
 ## Hard rules
 
@@ -163,7 +166,7 @@ convention with the rule that checks it).
   end (`ms-4`), not left and right. See `docs/react.md`, "Interface text".
 - **Env in one place.** `process.env` (in the web app, `import.meta.env`) is read only in
   `apps/<app>/src/env.ts` (Zod-validated).
-- **Boundaries.** Packages never import apps. `result` and `contracts` stay pure (no Node
+- **Boundaries.** Packages never import apps. `result`, `domain` and `contracts` stay pure (no Node
   built-ins, no React, no IO; `PURE_PACKAGES` in `vite.config.ts`). In `apps/api`, import another
   module only via its `index.ts`; in `apps/web`, another feature only via its `index.ts`.
   `packages/ui` imports only React, Base UI, lucide-react, tailwind-variants. No import cycles.
@@ -203,7 +206,7 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/doma
   enforces it (or why it is a guideline), and whether the canary proves it. Start here when a
   check fails.
 - `docs/architecture.md`: layout, dependency rules, and the recipes: a table and its first
-  migration, an API module, a web feature, a UI primitive, a package.
+  migration, a seeder, an API module, a web feature, a UI primitive, a package.
 - `docs/errors.md`: errors as values, adapters, how a service error becomes a declared contract
   error and reaches the client typed; recipes for a contract error and a shared error.
 - `docs/backend.md`: API request path, module layout, context, `respond`, env, the database and

@@ -9,8 +9,8 @@ const EnvSchema = z.object({
   E2E_WEB_PORT: z.coerce.number().int().min(1).max(65_535).default(5461),
   /** Run the API on this Postgres instead of a throwaway PGlite (`pnpm test:postgres`). */
   E2E_DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).optional(),
-  /** Image of the throwaway server `pnpm test:postgres` starts. */
-  E2E_POSTGRES_IMAGE: z.string().min(1).default("postgres:18"),
+  /** Image of the throwaway server `pnpm test:postgres` starts: the one in `compose.yaml`. */
+  E2E_POSTGRES_IMAGE: z.string().min(1).default("postgis/postgis:19-3.7"),
   CI: z.stringbool().default(false),
 });
 

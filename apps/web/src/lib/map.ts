@@ -4,12 +4,13 @@
  *
  * Pins and movement never wait for the background, so they work when it cannot load.
  */
+import type { Box, Position } from "@korsa/domain";
 import { fromThrowable, ok, type Result } from "@korsa/result";
 import { Map as MapLibreMap, Marker, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { drawBackground, type MapBackground } from "./draw-background.ts";
-import type { Box, MapPosition, Position } from "./geo.ts";
+import type { MapPosition } from "./geo.ts";
 import { REQUESTED_BACKGROUND, type BackgroundStatus } from "./map-background.ts";
 import { roomAround } from "./map-room.ts";
 import "./map.css";

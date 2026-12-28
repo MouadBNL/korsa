@@ -3,12 +3,11 @@
  * research/grands-taxis/rabat-sale-temara.geojson.
  */
 import type { Page } from "@playwright/test";
+import { hold, holdMapCode, MAP_CODE, stationId, STATIONS } from "../src/requests.ts";
 import {
   boxOf,
   card,
   EDGES,
-  holdMapCode,
-  MAP_CODE,
   namesOnMap,
   pin,
   pins,
@@ -123,6 +122,22 @@ test("a station without a name is told apart from its neighbour by its street", 
   );
 });
 
+test("while the stations load, nothing says that there are none", async ({ page }) => {
+  const release = await hold(page, STATIONS);
+  const asked = page.waitForRequest((request) => request.url().endsWith(STATIONS));
+  await page.goto(`/?station=${await stationId(page, "way/744600047")}`);
+  await asked;
+  await expect(page.getByRole("link", { name: "System status" })).toBeVisible();
+  // Long enough for anything that should not be there to show.
+  await page.waitForTimeout(500);
+  await expect(page.getByText(/no station|zoom out or move|\b0 stations/i)).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  release();
+  await expect(pins(page)).toHaveCount(26);
+  await expect(card(page, "Taxis Kamra")).toBeVisible();
+});
+
 test("the list does not wait for the map's code", async ({ page }) => {
   const release = await holdMapCode(page);
   await page.goto("/");
@@ -152,7 +167,10 @@ test("an area button pressed before the map's code has loaded decides where it o
   for (const name of EDGES["Témara"]) await expect(pin(page, name)).toBeInViewport({ ratio: 1 });
   await expect(card(page, "Taxis Kamra")).toBeVisible();
   // The address says where it opened.
-  await expect(page).toHaveURL(/lat=33\.92\d+&lng=-6\.9\d+&z=[\d.]+&station=way%2F744600047$/);
+  const id = await stationId(page, "way/744600047");
+  await expect(page).toHaveURL(
+    new RegExp(`lat=33\\.92\\d+&lng=-6\\.9\\d+&z=[\\d.]+&station=${id}$`),
+  );
 });
 
 test("Korsa says when the map's code did not load, and lists every station", async ({ page }) => {

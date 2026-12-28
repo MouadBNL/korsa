@@ -93,8 +93,12 @@ _Avoid_: Connection, change
 What a **Rider** submits in one go. It contains one or more **Observations**.
 _Avoid_: Submission, contribution
 
+**Source**:
+Where a fact comes from: a **Contributor**, or an outside dataset such as OpenStreetMap.
+_Avoid_: Origin, provenance
+
 **Observation**:
-One dated fact from one source, such as a **Fare** or a **Boarding point**, which can be checked on
+One dated fact from one **Source**, such as a **Fare** or a **Boarding point**, which can be checked on
 its own.
 _Avoid_: Claim, data point
 

@@ -47,7 +47,7 @@ export const rowButton = (page: Page, name: string) =>
 
 export const card = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
 
-/** Zooms in around the second of two pins until neither covers the other. */
+/** Zooms in around the second of two pins until neither covers the other, and the map has stopped. */
 export async function zoomUntilApart(page: Page, first: Locator, second: Locator) {
   await expect(second).toBeInViewport();
   expect(await overlap(first, second)).toBe(true);
@@ -58,7 +58,13 @@ export async function zoomUntilApart(page: Page, first: Locator, second: Locator
     await page.mouse.wheel(0, -300);
     expect(await overlap(first, second)).toBe(false);
   }).toPass({ intervals: [100] });
+  // The zoom eases out after the last turn of the wheel. MapLibre puts a pin between pixels while
+  // the map moves, and on a whole one once it has stopped.
+  await expect.poll(async () => isOnWholePixel(await boxOf(second))).toBe(true);
 }
+
+const isOnWholePixel = ({ x, y, width, height }: Rectangle): boolean =>
+  Number.isInteger(x + width / 2) && Number.isInteger(y + height / 2);
 
 async function overlap(first: Locator, second: Locator): Promise<boolean> {
   const [a, b] = [await boxOf(first), await boxOf(second)];
@@ -112,20 +118,4 @@ export async function namesOnMap(page: Page): Promise<string[]> {
     names.push((await each.getAttribute("aria-label")) ?? "");
   }
   return names;
-}
-
-/** The file with MapLibre, which loads apart from the rest. */
-export const MAP_CODE = /\/maplibre-[^/]*\.js$/;
-
-/** Keeps the map's code from arriving until the function it returns is called. */
-export async function holdMapCode(page: Page) {
-  const held: (() => void)[] = [];
-  await page.route(MAP_CODE, async (route) => {
-    await new Promise<void>((resolve) => held.push(resolve));
-    await route.continue();
-  });
-  return () => {
-    expect(held).toHaveLength(1);
-    for (const release of held) release();
-  };
 }

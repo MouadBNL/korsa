@@ -88,8 +88,7 @@ hides the bug; let it reach the top.
 Between the two sits the **unexpected value**: a repo got a `Result` it has no mapping for (a
 constraint no code expects, an insert that returned no row). It cannot throw (it is not an
 adapter), so it returns an `Unexpected` error that `respond` turns into the same undeclared 500.
-There is no repo yet, so there is no `Unexpected`; add it with the first one ("Recipe: a
-shared error" below).
+`apps/api/src/modules/stations/stations.repo.ts` returns it for what a read can never meet.
 
 ## Through the API to the client
 
@@ -117,8 +116,8 @@ adapter, `apps/api/src/orpc/result.adapter.ts`. The health check is the worked e
    (`apps/api/src/errors.ts`), not throws.
 
 3. **Map** it in the handler with `respond` (`apps/api/src/orpc/procedures.ts`). `respond` maps
-   the errors every service shares (`SharedError` in `apps/api/src/errors.ts`, today
-   `Unavailable` to `SERVICE_UNAVAILABLE`) by itself; its last argument maps only the module's
+   the errors every service shares (`SharedError` in `apps/api/src/errors.ts`:
+   `Unavailable` to `SERVICE_UNAVAILABLE`, `Unexpected` to an undeclared 500) by itself; its last argument maps only the module's
    own errors, and the type checker requires it exactly when the service can return one:
 
    ```ts
@@ -156,7 +155,8 @@ adapter, `apps/api/src/orpc/result.adapter.ts`. The health check is the worked e
 
 5. **Give it one message**, in the feature's `model/`, with a `Record` over the reason union
    (`apps/web/src/features/system/model/health.ts`), so a reason added in the contract does not
-   compile on the client until it has one. Its words are in `apps/web/src/messages`.
+   compile on the client until it has one. Its words are in `apps/web/src/messages`. A screen that says
+   the same whatever the reason needs no `Record` (`docs/react.md`, "Errors on the client").
 
 API tests check the declared error directly: `const [error] = await safe(t.client.x.y())`, then
 `isDefinedError(error)` and `toMatchObject({ code, status, data })` (`docs/backend.md`, "Tests").
@@ -205,9 +205,9 @@ version). The example is a `notes.create` that refuses a title another note has.
 
 ## Recipe: a shared error
 
-For an error many services return and `respond` maps by itself. There is one so far,
-`Unavailable`. The first repo needs a second, `Unexpected`; this is the recipe for it, and for any
-other (`NOT_FOUND`, `UNAUTHORIZED`, `FORBIDDEN` once the product has them):
+For an error many services return and `respond` maps by itself. There are two so far,
+`Unavailable` and `Unexpected`. The steps show how `Unexpected` was added, and serve for any other
+(`NOT_FOUND`, `UNAUTHORIZED`, `FORBIDDEN` once the product has them):
 
 1. **Service-side type and constructor** in `apps/api/src/errors.ts`, and add it to `SharedError`:
 
@@ -239,8 +239,8 @@ other (`NOT_FOUND`, `UNAUTHORIZED`, `FORBIDDEN` once the product has them):
 
 - **A conflict per procedure, reasons as literals**, as in "Recipe: a contract error". The
   service returns `{ type: "<reason>" }`; the router maps it with `respond`'s last argument.
-- **Every reason has one message**, in a `Record` over the reason union in a `model/` file, so a new
-  reason does not compile until it has one, and every screen shows the same. Its words are in
-  `src/messages` (`docs/react.md`, "Interface text").
+- **Every reason a screen tells apart has one message**, in a `Record` over the reason union in a
+  `model/` file, so a new reason does not compile until it has one, and every screen shows the same.
+  Its words are in `src/messages` (`docs/react.md`, "Interface text").
 - **Predicted refusals.** A screen that can see a refusal coming (a name it knows is taken) builds
   the same failure value the server would answer, so it is placed and worded by the same code.

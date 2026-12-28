@@ -53,7 +53,7 @@ export const fr: typeof en = {
       nearbyStreet: "Rue proche",
       coordinates: "Coordonnées",
       position: "Position",
-      positionSource: {
+      positionKind: {
         point: "Un point placé sur la carte",
         areaCentre: "Approximative : le centre d’une zone",
       },
@@ -64,7 +64,8 @@ export const fr: typeof en = {
     unnamedNear: "Station sans nom près de {street}",
     unknownStation: "Korsa n’a pas la station indiquée par ce lien.",
     credit: "Stations non vérifiées © contributeurs OpenStreetMap",
-    unreadable: "Korsa n’arrive pas à lire ses données de stations.",
+    notLoaded: "Korsa n’arrive pas à charger les stations pour le moment.",
+    tryAgain: "Réessayer",
   },
   page: {
     notFound: "Cette page n’existe pas.",

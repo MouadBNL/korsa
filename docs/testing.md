@@ -34,13 +34,14 @@ condition (narrow with `assert(row !== undefined)` instead), no snapshots, no te
 
 Tests that touch the database get it from `createTestDb()` (directly or through `createTestApp()`).
 Each worker boots one in-memory PGlite, from a migrated snapshot cached in the OS temp dir (rebuilt
-when migrations change), and every call empties it. So: call it in each test, never use
+when the migrations, PGlite or its PostGIS extension change), and every call empties it, except for
+PostGIS's own table of coordinate systems. So: call it in each test, never use
 `.concurrent`, and keep `test.isolate: false` in the package's `vite.config.ts` (as `apps/api` and
 `packages/db` do) so the database survives across test files.
 
 The boot happens in a setup file, not in the first test: `src/test-setup.ts` of `packages/db` and
 `apps/api` boots the database in a `beforeAll` with a generous time limit. Paid in the first test
-instead, it costs that test about a second and can time out at Vitest's 5 s on a loaded machine.
+instead, it costs that test seconds and can time out at Vitest's 5 s on a loaded machine.
 Keep heavy one-off setup out of test bodies the same way.
 
 ## The canary
@@ -50,7 +51,7 @@ override that switches it off, a boundary whose path was renamed, a rule removed
 during a refactor. The rule's own tests pass in all of these cases, because they test the rule,
 not the config. The canary tests the config.
 
-`tools/canary` holds one case per convention the docs claim a lint rule enforces (48 today, 169
+`tools/canary` holds one case per convention the docs claim a lint rule enforces (48 today, 172
 samples). A case (`tools/canary/src/case.ts`) is the convention in words, where `vite.config.ts`
 configures it, and inline samples: `fires(path, code, ...rules)` must report exactly those rule
 ids, `passes(path, code)` must report nothing (a path the config exempts). Each sample's `path`
@@ -100,7 +101,8 @@ catalog; see the Canary column of `docs/conventions.md`).
 
 PGlite is one connection in one process, so requests never overlap in the database: a race between
 a check and a write cannot show. `pnpm test:postgres` (Docker needed, about a minute) starts a
-throwaway Postgres container under a random name and port (`e2e/src/postgres.adapter.ts`), runs
+throwaway Postgres container (the PostGIS image of `compose.yaml`) under a random name and port
+(`e2e/src/postgres.adapter.ts`), runs
 the `packages/db` and `apps/api` suites on it (`TEST_DATABASE_URL`: each worker creates its own
 database there, and requests within a test use a connection pool, so they run truly in
 parallel), runs the e2e suite with the API on Postgres, and removes the container.
@@ -115,7 +117,8 @@ databases each worker creates are left behind).
 
 `e2e/` is a Playwright suite, run by `pnpm e2e`, deliberately **not** part of `pnpm check` (CI
 runs it as its own job). `e2e/src/stack.adapter.ts` (the `globalSetup`) prepares a throwaway
-PGlite directory in the OS temp dir, builds the web app for production, starts the API
+PGlite directory in the OS temp dir, builds the web app for production, seeds the 26 stations with
+`apps/api/src/seed.ts` (what `pnpm db:seed` runs), starts the API
 (`E2E_API_PORT`, default 3461) and `vite preview` (`E2E_WEB_PORT`, 5461), and on exit or Ctrl-C
 stops exactly what it started and deletes the directory. It reads no `.env` (`e2e/src/env.ts`),
 so it runs next to `pnpm dev`. Failed journeys keep a trace and a screenshot in
@@ -126,8 +129,12 @@ The journeys: `map.spec.ts` (the stations on the map), `list.spec.ts` (the list 
 `link.spec.ts` (the address: sharing it, reloading, Back and Forward),
 `background.spec.ts` (the map's background going missing and coming back, with the stand-in of
 `e2e/src/background.ts` for the service),
-`health.spec.ts` (`/system`: a healthy API, a picked theme kept across a reload) and
-`language.spec.ts`. `e2e/src/station-map.ts` finds the pins and the rows, and says which are in view. Import `test` and `expect` from
+`outage.spec.ts` (the stations not loading, trying again, and staying on screen when a refresh
+fails), `health.spec.ts` (`/system`: a healthy API, a picked theme kept across a reload) and
+`language.spec.ts`. `e2e/src/station-map.ts` finds the pins and the rows, and says which are in view.
+`e2e/src/requests.ts` deals with what the page asks for: `stationId()` gives the ID a station has in
+this run's database, from its OpenStreetMap record, `hold()` keeps an answer from arriving, and
+`stopStations()` makes the stations fail to load. Import `test` and `expect` from
 `../src/test.ts`, not from `@playwright/test`: it blocks every request that leaves the app, so an
 outage of the map background cannot fail the suite. It covers the test's own `context` and its pages:
 for another language or motion use `test.use()`, never `browser.newContext()`. Add a journey for each flow a user performs end to end, in

@@ -1,4 +1,4 @@
-import type { TaxiType } from "../model/station.ts";
+import type { TaxiType } from "@korsa/domain";
 
 /** Filled when the name suggests a type, a ring when it doesn't. */
 const LOOK: Record<TaxiType, string> = {

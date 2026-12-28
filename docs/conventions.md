@@ -90,6 +90,8 @@ design: adapters are the place for that). `.finally()` is allowed: it cannot swa
 | Only `lib/map.ts` imports `maplibre-gl`; `lib/draw-background.ts` imports its types                            | react.md            | Guideline (the same)                                                                                                                                                    | -         |
 | Navigate from the map with `resetScroll: false`                                                                | react.md            | Guideline; `link.spec.ts` checks that the page and the list stay where they were                                                                                        | -         |
 | Details of something on the page use the non-modal `Drawer`                                                    | react.md            | Guideline                                                                                                                                                               | -         |
+| A failed refresh changes nothing: read a query's `data` before its failure                                     | react.md            | Guideline; `loading.test.ts` and `outage.spec.ts` check it for the stations                                                                                             | -         |
+| No request waits for ever: one without an answer after 8 seconds fails as `unreachable`                        | react.md            | `orpc.test.ts`, for every call through `lib/orpc.ts`                                                                                                                    | -         |
 | Forms: one validator in `model/`, built on the contract's schema; no native constraints                        | react.md            | Guideline                                                                                                                                                               | -         |
 
 The accessibility row is proven for the plugin as a whole: the canary samples one of its rules
@@ -98,31 +100,35 @@ The accessibility row is proven for the plugin as a whole: the canary samples on
 
 ## API and database
 
-| Convention                                                                     | Documented in       | Enforced by                                                                                                   | Canary |
-| ------------------------------------------------------------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------- | ------ |
-| Contract first: procedures, inputs, outputs and errors in `packages/contracts` | backend.md          | Type check: `apps/api/src/router.ts` does not compile until it implements the contract                        | -      |
-| A service error reaches the client only as a declared contract error           | errors.md           | Type check: `respond` takes the procedure's `errors`, which offers only declared codes                        | -      |
-| A web failure type names its procedures (`ApiFailure<"notes.create">`)         | errors.md, react.md | Type check: `ApiFailure` has no default argument                                                              | -      |
-| Input schemas read no state                                                    | backend.md          | `repo/boundaries` (externals: `packages/contracts` imports only `zod`, `@orpc/contract`)                      | yes    |
-| Import another API module only through its `index.ts`                          | backend.md          | `repo/boundaries` (modules)                                                                                   | yes    |
-| Database failures as values (`tryQuery`); defects are not caught               | backend.md          | `repo/no-throw`                                                                                               | yes    |
-| Time comes from the context (`now()`), not `new Date()` in a service or repo   | backend.md          | Guideline (`repo/pure-model` covers web `model/` and the pure packages, not `apps/api`)                       | -      |
-| Repos take `db` first and only query                                           | backend.md          | Guideline                                                                                                     | -      |
-| Never edit an applied migration                                                | backend.md          | Guideline (drizzle-kit regenerates from the schema, so an edited migration drifts from its snapshot silently) | -      |
+| Convention                                                                              | Documented in       | Enforced by                                                                                                    | Canary |
+| --------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------- | ------ |
+| Contract first: procedures, inputs, outputs and errors in `packages/contracts`          | backend.md          | Type check: `apps/api/src/router.ts` does not compile until it implements the contract                         | -      |
+| A service error reaches the client only as a declared contract error                    | errors.md           | Type check: `respond` takes the procedure's `errors`, which offers only declared codes                         | -      |
+| A web failure type names its procedures (`ApiFailure<"notes.create">`)                  | errors.md, react.md | Type check: `ApiFailure` has no default argument                                                               | -      |
+| Input schemas read no state                                                             | backend.md          | `repo/boundaries` (externals: `packages/contracts` imports only `zod`, `@orpc/contract`)                       | yes    |
+| Import another API module only through its `index.ts`                                   | backend.md          | `repo/boundaries` (modules)                                                                                    | yes    |
+| Database failures as values (`tryQuery`); defects are not caught                        | backend.md          | `repo/no-throw`                                                                                                | yes    |
+| Time comes from the context (`now()`), not `new Date()` in a service or repo            | backend.md          | Guideline (`repo/pure-model` covers web `model/` and the pure packages, not `apps/api`)                        | -      |
+| The API gives up on a server that doesn't answer before the web app gives up on the API | backend.md          | Guideline: two apps that never import each other (`client.adapter.test.ts` and `orpc.test.ts` test each limit) | -      |
+| Repos take `db` first and only query                                                    | backend.md          | Guideline                                                                                                      | -      |
+| Open a PGlite only with `openPgliteClient`, which has PostGIS                           | backend.md          | Guideline (`postgis.test.ts` fails when the test database is opened without it)                                | -      |
+| Migrations describe the schema only; content comes from a seeder                        | backend.md          | Guideline                                                                                                      | -      |
+| A seeder checks everything first, writes all or nothing, and never updates or deletes   | backend.md          | Guideline (a new seeder copies the tests of `stations.test.ts`)                                                | -      |
+| Never edit an applied migration                                                         | backend.md          | Guideline (drizzle-kit regenerates from the schema, so an edited migration drifts from its snapshot silently)  | -      |
 
 ## Architecture and dependencies
 
-| Convention                                                                                                       | Documented in   | Enforced by                                                                                           | Canary |
-| ---------------------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------- | ------ |
-| `apps/web` imports neither `apps/api` nor `packages/db`; packages import no app                                  | architecture.md | `repo/boundaries` (zones)                                                                             | yes    |
-| Pure packages (`PURE_PACKAGES` in `vite.config.ts`: `result`, `contracts`): allowlisted npm only, no Node or DOM | architecture.md | `repo/boundaries` (externals), `"types": []` from `tsconfig.base.json` (`type-check`)                 | yes    |
-| `packages/ui` imports only React, Base UI, lucide-react, tailwind-variants, and no other workspace package       | architecture.md | `repo/boundaries` (externals + zone)                                                                  | yes    |
-| `src/lib` imports no feature or route; features import no route                                                  | architecture.md | `repo/boundaries` (zones)                                                                             | yes    |
-| Another web feature only through its `index.ts`                                                                  | architecture.md | `repo/boundaries` (modules)                                                                           | yes    |
-| No import cycles, no module importing itself                                                                     | architecture.md | `import/no-cycle`, `import/no-self-import`                                                            | yes    |
-| A package imports only what it declares                                                                          | architecture.md | pnpm's strict `node_modules` + type check                                                             | -      |
-| Versions only in the catalog: every dependency is `catalog:` or `workspace:*`                                    | AGENTS.md       | `tools/workspace-check` (a test in `pnpm check`); pnpm's `catalogMode: strict` covers `pnpm add` only | -      |
-| No unused catalog entry                                                                                          | AGENTS.md       | Knip                                                                                                  | -      |
+| Convention                                                                                                                 | Documented in   | Enforced by                                                                                           | Canary |
+| -------------------------------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------- | ------ |
+| `apps/web` imports neither `apps/api` nor `packages/db`; packages import no app                                            | architecture.md | `repo/boundaries` (zones)                                                                             | yes    |
+| Pure packages (`PURE_PACKAGES` in `vite.config.ts`: `result`, `domain`, `contracts`): allowlisted npm only, no Node or DOM | architecture.md | `repo/boundaries` (externals), `"types": []` from `tsconfig.base.json` (`type-check`)                 | yes    |
+| `packages/ui` imports only React, Base UI, lucide-react, tailwind-variants, and no other workspace package                 | architecture.md | `repo/boundaries` (externals + zone)                                                                  | yes    |
+| `src/lib` imports no feature or route; features import no route                                                            | architecture.md | `repo/boundaries` (zones)                                                                             | yes    |
+| Another web feature only through its `index.ts`                                                                            | architecture.md | `repo/boundaries` (modules)                                                                           | yes    |
+| No import cycles, no module importing itself                                                                               | architecture.md | `import/no-cycle`, `import/no-self-import`                                                            | yes    |
+| A package imports only what it declares                                                                                    | architecture.md | pnpm's strict `node_modules` + type check                                                             | -      |
+| Versions only in the catalog: every dependency is `catalog:` or `workspace:*`                                              | AGENTS.md       | `tools/workspace-check` (a test in `pnpm check`); pnpm's `catalogMode: strict` covers `pnpm add` only | -      |
+| No unused catalog entry                                                                                                    | AGENTS.md       | Knip                                                                                                  | -      |
 
 ## Types and hygiene
 
@@ -201,7 +207,7 @@ A new workspace under `tools/` gets an entry in `knip.config.ts` `workspaces` (c
 `tools/rename-scope`'s); `apps/*` and `packages/*` are covered.
 
 The consequence: nothing is kept "for later". A helper the skeleton does not call
-is deleted, and its pattern lives in a recipe instead (`unexpected()`, `inTransaction`, form
+is deleted, and its pattern lives in a recipe instead (`inTransaction`, form
 primitives). When you add the first caller, add the helper with it.
 
 ## Duplication

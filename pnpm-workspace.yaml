@@ -26,7 +26,9 @@ catalog:
   babel-plugin-react-compiler: ^1.0.0
   hono: ^4.13.17
   "@hono/node-server": ^2.1.6
-  "@electric-sql/pglite": ^0.5.14
+  # Postgres 19 in process, and its PostGIS 3.7. Each extension release needs one exact PGlite.
+  "@electric-sql/pglite": 0.6.4
+  "@electric-sql/pglite-postgis": 0.3.4
   "@types/pg": ^8.23.1
   drizzle-kit: 1.0.0-rc.5
   drizzle-orm: 1.0.0-rc.5

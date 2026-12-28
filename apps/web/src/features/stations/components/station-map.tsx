@@ -1,10 +1,10 @@
+import type { Station } from "@korsa/domain";
 import type { RefObject } from "react";
 import { useTranslations } from "use-intl";
 import type { MapHandle } from "../../../lib/map.ts";
 import { useMapBackground } from "../hooks/use-map-background.effect.ts";
 import { useMapLabel } from "../hooks/use-map-label.effect.ts";
 import type { MapProblem } from "../model/map-problem.ts";
-import type { Station } from "../model/station.ts";
 import { StationPin } from "./station-pin.tsx";
 import { ZoomButtons } from "./zoom-buttons.tsx";
 

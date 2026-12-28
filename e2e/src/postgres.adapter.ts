@@ -1,13 +1,13 @@
 /**
  * `pnpm test:postgres`: everything PGlite cannot vouch for, on a real Postgres server.
  *
- *   1. starts a throwaway container (`E2E_POSTGRES_IMAGE`, default postgres:18) under a name of
- *      its own, published on a random free port of 127.0.0.1,
+ *   1. starts a throwaway container (`E2E_POSTGRES_IMAGE`, default Postgres 19 with PostGIS 3.7)
+ *      under a name of its own, published on a random free port of 127.0.0.1,
  *   2. runs the database and API test suites on it (`TEST_DATABASE_URL`: each test worker gets its
  *      own database there, and requests within a test run on parallel connections, so races
  *      really race),
- *   3. runs the end-to-end suite with the API on Postgres (`E2E_DATABASE_URL`), which migrates an
- *      empty database as it starts,
+ *   3. runs the end-to-end suite with the API on Postgres (`E2E_DATABASE_URL`), which migrates and
+ *      seeds an empty database first,
  *   4. removes the container, also when a step fails or the run is interrupted.
  *
  * Needs Docker. Not part of `pnpm check`. Touches no other container.
