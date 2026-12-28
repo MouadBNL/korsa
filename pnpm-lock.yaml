@@ -338,6 +338,9 @@ importers:
       '@electric-sql/pglite-postgis':
         specifier: 'catalog:'
         version: 0.3.4(@electric-sql/pglite@0.6.4)
+      '@korsa/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@korsa/result':
         specifier: workspace:*
         version: link:../result
@@ -360,6 +363,19 @@ importers:
       drizzle-kit:
         specifier: 'catalog:'
         version: 1.0.0-rc.5(drizzle-orm@1.0.0-rc.5(@electric-sql/pglite@0.6.4)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7))
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.5.1(@types/node@26.6.6)(@vitest/ui@5.1.0)(happy-dom@21.0.4)(jiti@2.7.0)(playwright@1.64.1)(typescript@7.0.2)(yaml@2.9.1)
+
+  packages/domain:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

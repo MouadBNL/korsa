@@ -81,6 +81,7 @@ const DEFAULT_EXPORT_ALLOWED = [
 /** Pure packages: no Node built-ins, no React, no IO. Only these npm packages. */
 const PURE_PACKAGES: Record<string, string[]> = {
   "packages/result": [],
+  "packages/domain": ["zod"],
   "packages/contracts": ["zod", "@orpc/contract"],
 };
 /** Frontend code: React and React Compiler rules, design tokens. */

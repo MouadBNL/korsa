@@ -103,6 +103,16 @@ export const BOUNDARY_CASES: readonly Case[] = [
         "repo/boundaries",
         "type-check",
       ),
+      fires(
+        "packages/domain/src/canary-node.ts",
+        lines('import type { ParsedPath } from "node:path";', "export type Parsed = ParsedPath;"),
+        "repo/boundaries",
+        "type-check",
+      ),
+      passes(
+        "packages/domain/src/canary-fare.ts",
+        lines('import * as z from "zod";', "export const Fare = z.number().int().positive();"),
+      ),
       passes(
         "packages/contracts/src/canary-ping.ts",
         lines(

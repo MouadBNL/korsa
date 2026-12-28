@@ -15,6 +15,7 @@
   "dependencies": {
     "@electric-sql/pglite": "catalog:",
     "@electric-sql/pglite-postgis": "catalog:",
+    "@korsa/domain": "workspace:*",
     "@korsa/result": "workspace:*",
     "drizzle-orm": "catalog:",
     "pg": "catalog:",
