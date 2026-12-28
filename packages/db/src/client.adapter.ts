@@ -8,7 +8,8 @@
  */
 import { mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { PGlite } from "@electric-sql/pglite";
+import { PGlite, type PGliteOptions } from "@electric-sql/pglite";
+import { postgis } from "@electric-sql/pglite-postgis";
 import { err, ok, type Result } from "@korsa/result";
 import { drizzle as drizzleNodePg } from "drizzle-orm/node-postgres";
 import { migrate as migrateNodePg } from "drizzle-orm/node-postgres/migrator";
@@ -52,6 +53,16 @@ export async function createDb(config: DbConfig = {}): Promise<Result<Database, 
   }
 }
 
+/**
+ * Opens a PGlite that has PostGIS available. Every PGlite must be opened here: a data directory in
+ * which a migration turned PostGIS on does not open without it.
+ */
+export function openPgliteClient(
+  options: Pick<PGliteOptions, "dataDir" | "loadDataDir"> = {},
+): Promise<PGlite> {
+  return PGlite.create({ ...options, extensions: { postgis } });
+}
+
 /** Wraps an already open PGlite (the test harness shares one per worker). */
 export function fromPglite(client: PGlite): Database {
   const db = drizzlePglite({ client });
@@ -64,9 +75,9 @@ export function fromPglite(client: PGlite): Database {
 }
 
 async function openPglite(dataDir: string | undefined): Promise<Database> {
-  if (dataDir === undefined) return fromPglite(await PGlite.create());
+  if (dataDir === undefined) return fromPglite(await openPgliteClient());
   await mkdir(dataDir, { recursive: true });
-  return fromPglite(await PGlite.create({ dataDir }));
+  return fromPglite(await openPgliteClient({ dataDir }));
 }
 
 async function openPostgres(url: string): Promise<Database> {

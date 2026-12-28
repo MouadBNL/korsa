@@ -3,9 +3,9 @@
  *
  *   const db = await createTestDb(); // empty, fully migrated, ~1 ms
  *
- * Booting PGlite is the expensive part (about 2.5 s: initdb inside WASM, then migrations), so
+ * Booting PGlite is the expensive part (about 5 s: initdb inside WASM, then migrations), so
  * each test worker boots one in-memory PGlite on first use, from a migrated snapshot cached on
- * disk when there is one (~0.4 s, see `snapshot.adapter.ts`). Every `createTestDb()` call after
+ * disk when there is one (~1.5 s, see `snapshot.adapter.ts`). Every `createTestDb()` call after
  * that empties all tables in a single round trip, which gives the caller the same state as a
  * freshly migrated database at a fraction of the cost. Packages that use this run Vitest with
  * `isolate: false` (see their `vite.config.ts`) so the worker, and therefore the PGlite instance,
@@ -21,12 +21,18 @@
  * parallel. The role must be a superuser (the reset turns off foreign key triggers).
  */
 import { randomUUID } from "node:crypto";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { assert } from "vite-plus/test";
-import { createDb, fromPglite, type Database, type Db } from "./client.adapter.ts";
+import {
+  createDb,
+  fromPglite,
+  openPgliteClient,
+  type Database,
+  type Db,
+} from "./client.adapter.ts";
 import { DB_SCHEMA } from "./schema/index.ts";
 import { readSnapshot, writeSnapshot } from "./snapshot.adapter.ts";
 import { testEnv } from "./test-env.ts";
@@ -36,8 +42,8 @@ let shared: Promise<Db> | undefined;
 /** A migrated in-memory PGlite: from the on-disk snapshot when there is one, else from scratch. */
 async function bootClient(): Promise<PGlite> {
   const snapshot = await readSnapshot();
-  if (snapshot !== undefined) return PGlite.create({ loadDataDir: snapshot });
-  const client = await PGlite.create();
+  if (snapshot !== undefined) return openPgliteClient({ loadDataDir: snapshot });
+  const client = await openPgliteClient();
   const migrated = await fromPglite(client).migrate();
   if (!migrated.ok) assert.fail(`test database migration failed: ${String(migrated.error.cause)}`);
   await writeSnapshot(await client.dumpDataDir("none"));
@@ -46,14 +52,18 @@ async function bootClient(): Promise<PGlite> {
 
 /**
  * Deletes every row of every table of `DB_SCHEMA`, in one round trip: the tables the
- * migrations created and any a test created itself. `replica` turns off foreign key triggers for
+ * migrations created and any a test created itself, but not `spatial_ref_sys`, PostGIS's own table of
+ * coordinate systems, which comes filled and which no migration could fill again. `replica` turns off foreign key triggers for
  * the reset, so table order does not matter.
  */
 const RESET = sql.raw(`do $$
 declare t record;
 begin
   perform set_config('session_replication_role', 'replica', true);
-  for t in select tablename from pg_tables where schemaname = '${DB_SCHEMA}' loop
+  for t in
+    select tablename from pg_tables
+    where schemaname = '${DB_SCHEMA}' and tablename <> 'spatial_ref_sys'
+  loop
     execute format('delete from %I.%I', '${DB_SCHEMA}', t.tablename);
   end loop;
 end $$;`);

@@ -1,8 +1,9 @@
 /**
  * On-disk cache of a migrated PGlite data directory, for the test harness.
- * Booting PGlite from scratch runs initdb inside WASM (~2.5 s); loading a
- * snapshot takes ~0.4 s. The cache lives in the OS temp dir, keyed by the
- * migration files and the PGlite version, so a new migration invalidates it.
+ * Booting PGlite from scratch runs initdb inside WASM and turns PostGIS on (~5 s);
+ * loading a snapshot takes ~1.5 s. The cache lives in the OS temp dir, keyed by the
+ * migration files and the versions of PGlite and its PostGIS extension, so a change to any of them
+ * invalidates it.
  *
  * An adapter because the filesystem throws (a missing file is ENOENT); every
  * failure here just means "no snapshot", and the caller boots from scratch.
@@ -17,8 +18,10 @@ const CACHE_DIR = path.join(tmpdir(), "app-db-test-snapshots");
 
 async function cacheKey(): Promise<string> {
   const hash = createHash("sha256");
-  // The resolved path names the installed version (pnpm store), so an upgrade invalidates the cache.
+  // The resolved paths name the installed versions (pnpm store), so an upgrade of either
+  // invalidates the cache.
   hash.update(import.meta.resolve("@electric-sql/pglite"));
+  hash.update(import.meta.resolve("@electric-sql/pglite-postgis"));
   const files = await readdir(MIGRATIONS_FOLDER, { recursive: true, withFileTypes: true });
   const paths = files
     .filter((entry) => entry.isFile())
