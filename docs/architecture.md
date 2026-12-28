@@ -220,8 +220,8 @@ For starting data every database should have, production included.
    `components/` and `index.ts` (what routes and other features use).
 2. **Failure types and messages** in `model/<name>.ts`: name the procedures, pick the message of
    every failure in a `Record` (copy `features/system/model/health.ts`). Validation is a pure function over the
-   contract's input schema (`docs/react.md`, "Forms"). `model/` may import `zod`, `@korsa/contracts`,
-   `@korsa/result` and types from `lib/`, nothing else.
+   contract's input schema (`docs/react.md`, "Forms"). `model/` may import `zod`, `@korsa/domain`,
+   `@korsa/contracts`, `@korsa/result` and types from `lib/`, nothing else.
 
    ```ts
    export type ListFailure = ApiFailure<"notes.list">;

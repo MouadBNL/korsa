@@ -104,10 +104,10 @@ receives (today `Context = Deps`; a per-request part such as a session is added 
 
 `apps/api/src/env.ts` is the only file in the API that reads `process.env`
 (`repo/no-process-env`). It parses it with a Zod schema into `Env` and returns
-`Result<Env, InvalidEnv>`; `main.ts` refuses to start on an error and prints which variables are
-wrong. Add a variable there, with a default when development can do without it, document it in
-`.env.example`, and pass the parsed value to what needs it. The settings today: `API_PORT`
-(3001), `DATABASE_URL` (unset: PGlite), `PGLITE_DATA_DIR` (`<repo>/.data/pglite`). The e2e suite
+`Result<Env, InvalidEnv>`; `openDatabase()` in `startup.ts`, which the server and `pnpm db:seed` both
+start with, stops the process on an error and prints which variables are wrong. Add a variable in
+`env.ts`, with a default when development can do without it, document it in `.env.example`, and pass
+the parsed value to what needs it. The settings today: `API_PORT` (3001), `DATABASE_URL` (unset: PGlite), `PGLITE_DATA_DIR` (`<repo>/.data/pglite`). The e2e suite
 has its own `e2e/src/env.ts`.
 
 ## Database

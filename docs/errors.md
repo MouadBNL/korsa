@@ -155,7 +155,8 @@ adapter, `apps/api/src/orpc/result.adapter.ts`. The health check is the worked e
 
 5. **Give it one message**, in the feature's `model/`, with a `Record` over the reason union
    (`apps/web/src/features/system/model/health.ts`), so a reason added in the contract does not
-   compile on the client until it has one. Its words are in `apps/web/src/messages`.
+   compile on the client until it has one. Its words are in `apps/web/src/messages`. A screen that says
+   the same whatever the reason needs no `Record` (`docs/react.md`, "Errors on the client").
 
 API tests check the declared error directly: `const [error] = await safe(t.client.x.y())`, then
 `isDefinedError(error)` and `toMatchObject({ code, status, data })` (`docs/backend.md`, "Tests").
@@ -238,8 +239,8 @@ For an error many services return and `respond` maps by itself. There are two so
 
 - **A conflict per procedure, reasons as literals**, as in "Recipe: a contract error". The
   service returns `{ type: "<reason>" }`; the router maps it with `respond`'s last argument.
-- **Every reason has one message**, in a `Record` over the reason union in a `model/` file, so a new
-  reason does not compile until it has one, and every screen shows the same. Its words are in
-  `src/messages` (`docs/react.md`, "Interface text").
+- **Every reason a screen tells apart has one message**, in a `Record` over the reason union in a
+  `model/` file, so a new reason does not compile until it has one, and every screen shows the same.
+  Its words are in `src/messages` (`docs/react.md`, "Interface text").
 - **Predicted refusals.** A screen that can see a refusal coming (a name it knows is taken) builds
   the same failure value the server would answer, so it is placed and worded by the same code.

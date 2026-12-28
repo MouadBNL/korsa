@@ -53,5 +53,5 @@ To run Korsa on a real Postgres server instead, start the one of `compose.yaml` 
 
 Vite+ monorepo with pnpm, strict TypeScript, oxlint, oxfmt, Knip, jscpd, Vitest and Playwright.
 API: Node, Hono, oRPC, Drizzle on Postgres 19 with PostGIS 3.7 (a server, or PGlite in process).
-Web: React 19 with the React Compiler, TanStack Router and Query, Tailwind v4, Base UI. MapLibre,
+Web: React 19 with the React Compiler, TanStack Router and Query, Tailwind v4, Base UI, MapLibre.
 Better Auth and Expo arrive with the phases that need them.

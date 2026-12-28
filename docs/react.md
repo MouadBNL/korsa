@@ -54,9 +54,9 @@ external stores built with `lib/stored-preference.ts` and read with `useSyncExte
 | Route files, components and hooks stay small                               | **[check]** `max-lines`, `max-lines-per-function`, `complexity` |
 | File names are kebab-case (route files excepted)                           | **[check]** `unicorn/filename-case`                             |
 
-`model/` may import workspace packages (`@korsa/contracts` for an input schema, `@korsa/result`) and
-types from `lib/` (`ApiFailure`); the externals rule counts npm packages only. Everything else on
-this page is a guideline; `docs/conventions.md` lists each one.
+`model/` may import workspace packages (`@korsa/domain` for what a station is, `@korsa/contracts` for
+an input schema, `@korsa/result`) and types from `lib/` (`ApiFailure`); the externals rule counts npm
+packages only. Everything else on this page is a guideline; `docs/conventions.md` lists each one.
 
 ### Routes are thin
 
@@ -341,7 +341,9 @@ The client follows `docs/errors.md`: failures are values, typed from the contrac
   second type argument (`queryOptions<Note[], ListFailure>`).
 - The feature's `model/` picks the message of every failure, with a `Record` over the reason or type
   union (`features/system/model/health.ts`): a reason added in the contract does not compile until
-  it has a message. The component words it (see "Interface text").
+  it has a message. The component words it (see "Interface text"). When the screen says the same
+  whatever the reason, because the rider can only try again, there is nothing to pick: the component
+  words that one message (`StationsNotLoaded`). Use the `Record` as soon as one reason deserves its own.
 - A loader or `beforeLoad` failure, a page whose code did not download and a defect while rendering
   show `PageProblem` (`router.tsx`), unless the route has its own `errorComponent`. An address that
   does not exist shows it too.
