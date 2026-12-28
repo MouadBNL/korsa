@@ -3,13 +3,11 @@
  * research/grands-taxis/rabat-sale-temara.geojson.
  */
 import type { Page } from "@playwright/test";
+import { hold, holdMapCode, MAP_CODE, stationId, STATIONS } from "../src/requests.ts";
 import {
   boxOf,
   card,
   EDGES,
-  hold,
-  holdMapCode,
-  MAP_CODE,
   namesOnMap,
   pin,
   pins,
@@ -18,9 +16,7 @@ import {
   press,
   rowButton,
   rows,
-  stationId,
   stationMap,
-  STATIONS,
   withoutWebGL,
 } from "../src/station-map.ts";
 import { expect, test } from "../src/test.ts";

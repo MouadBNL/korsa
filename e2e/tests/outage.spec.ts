@@ -4,7 +4,8 @@
  * research/grands-taxis/rabat-sale-temara.geojson.
  */
 import type { Page } from "@playwright/test";
-import { card, pin, pins, rows, stationId, stopStations } from "../src/station-map.ts";
+import { stationId, stopStations } from "../src/requests.ts";
+import { card, pin, pins, rows } from "../src/station-map.ts";
 import { expect, test } from "../src/test.ts";
 
 // Movements jump instead of gliding, so an assertion never reads the map half way.

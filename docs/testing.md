@@ -131,9 +131,10 @@ The journeys: `map.spec.ts` (the stations on the map), `list.spec.ts` (the list 
 `e2e/src/background.ts` for the service),
 `outage.spec.ts` (the stations not loading, trying again, and staying on screen when a refresh
 fails), `health.spec.ts` (`/system`: a healthy API, a picked theme kept across a reload) and
-`language.spec.ts`. `e2e/src/station-map.ts` finds the pins and the rows, and says which are in view; its
-`stationId()` gives the ID a station has in this run's database, from its OpenStreetMap record, and
-its `stopStations()` makes them fail to load. Import `test` and `expect` from
+`language.spec.ts`. `e2e/src/station-map.ts` finds the pins and the rows, and says which are in view.
+`e2e/src/requests.ts` deals with what the page asks for: `stationId()` gives the ID a station has in
+this run's database, from its OpenStreetMap record, `hold()` keeps an answer from arriving, and
+`stopStations()` makes the stations fail to load. Import `test` and `expect` from
 `../src/test.ts`, not from `@playwright/test`: it blocks every request that leaves the app, so an
 outage of the map background cannot fail the suite. It covers the test's own `context` and its pages:
 for another language or motion use `test.use()`, never `browser.newContext()`. Add a journey for each flow a user performs end to end, in
