@@ -1,7 +1,7 @@
+import type { Station } from "@korsa/domain";
 import { useTranslations } from "use-intl";
 import { LIST_HEADING_ID, rowId } from "../hooks/use-return-focus.ts";
 import { useStationLabel } from "../hooks/use-station-label.ts";
-import type { Station } from "../model/station.ts";
 import { taxiTypeDescription } from "./taxi-type-ids.ts";
 import { LIST_COLUMN } from "./side-column.ts";
 import { TaxiTypeDot } from "./taxi-type-dot.tsx";

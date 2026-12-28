@@ -207,6 +207,9 @@ importers:
       '@korsa/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@korsa/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@korsa/result':
         specifier: workspace:*
         version: link:../../packages/result

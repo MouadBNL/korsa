@@ -6,8 +6,10 @@ import { readLink, StationExplorer, stationsQuery, writeLink } from "../features
 /** `/`: the stations of the pilot area on a map. The address holds its position and the open station. */
 export const Route = createFileRoute("/")({
   validateSearch: (search) => writeLink(readLink(search)),
-  // They ship with the app, so waiting for them takes no time. A failure stays on the query.
-  loader: ({ context }) => context.queryClient.prefetchQuery(stationsQuery),
+  // Starts the request without holding the page back. A failure stays on the query.
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(stationsQuery);
+  },
   component: Home,
 });
 

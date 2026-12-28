@@ -1,4 +1,4 @@
-import type { TaxiType } from "../model/station.ts";
+import type { TaxiType } from "@korsa/domain";
 
 /** Ids of the legend's lines, which pins and rows point at for their description. */
 export const LEGEND_TITLE_ID = "taxi-types";

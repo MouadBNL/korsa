@@ -1,15 +1,17 @@
+import type { Station } from "@korsa/domain";
 import { describe, expect, it } from "vite-plus/test";
-import type { Station } from "./station.ts";
 import { moveLink, readLink, startOf, writeLink } from "./link.ts";
 
+const ID = "01a2bd72-9f89-7005-ab73-59a4ca4b3865";
+
 /** A link as the router hands it over: numbers are read, everything else is text. */
-const SHARED = { lat: 34.02, lng: -6.83, z: 14.5, station: "way/845666997" };
+const SHARED = { lat: 34.02, lng: -6.83, z: 14.5, station: ID };
 
 describe("reading a link", () => {
   it("gives the map position and the open station", () => {
     expect(readLink(SHARED)).toEqual({
       position: { center: { lat: 34.02, lng: -6.83 }, zoom: 14.5 },
-      stationId: "way/845666997",
+      stationId: ID,
     });
   });
 
@@ -34,12 +36,13 @@ describe("reading a link", () => {
   ])("has no position when %s, and still names the station", (_, broken) => {
     expect(readLink({ ...SHARED, ...broken })).toEqual({
       position: null,
-      stationId: "way/845666997",
+      stationId: ID,
     });
   });
 
   it.each([
     ["a research number", 19, "19"],
+    ["a link of phase 01", "way/845666997", "way/845666997"],
     ["something else than an identity", { id: 1 }, "[object Object]"],
     ["two stations", ["node/1", "node/2"], "node/1,node/2"],
   ])("keeps %s as a station nobody knows, so the page can say so", (_, station, stationId) => {
@@ -54,11 +57,11 @@ describe("reading a link", () => {
 describe("writing a link", () => {
   it("rounds the position: to about a metre, and a zoom nobody can tell apart", () => {
     const position = { center: { lat: 34.0201234567, lng: -6.8309876543 }, zoom: 14.50321 };
-    expect(writeLink({ position, stationId: "way/845666997" })).toEqual({
+    expect(writeLink({ position, stationId: ID })).toEqual({
       lat: 34.02012,
       lng: -6.83099,
       z: 14.5,
-      station: "way/845666997",
+      station: ID,
     });
   });
 
@@ -97,7 +100,6 @@ const station = (id: string, city: Station["city"], lng: number, lat: number): S
   nameAr: null,
   nameFr: null,
   taxiType: "unknown",
-  verification: "unverified",
   nearbyStreet: null,
   positionSource: "point",
   editedOn: "2021-05-22",

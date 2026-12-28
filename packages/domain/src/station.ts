@@ -4,9 +4,11 @@ import { Position } from "./position.ts";
 
 /** The cities of the pilot. */
 export const City = z.enum(["rabat", "sale", "temara"]);
+export type City = z.infer<typeof City>;
 
 /** Which taxis a station serves, guessed from its name. */
 export const TaxiType = z.enum(["grand", "petit", "unknown"]);
+export type TaxiType = z.infer<typeof TaxiType>;
 
 /** A mapped point, or the approximate centre of a mapped area. */
 export const PositionSource = z.enum(["point", "areaCentre"]);

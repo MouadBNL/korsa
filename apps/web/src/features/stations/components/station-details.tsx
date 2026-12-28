@@ -1,6 +1,7 @@
+import type { Station } from "@korsa/domain";
 import type { ReactNode } from "react";
 import { useFormatter, useTranslations } from "use-intl";
-import { coordinatesOf, otherNames, type Station } from "../model/station.ts";
+import { coordinatesOf, otherNames } from "../model/station.ts";
 import { TaxiTypeDot } from "./taxi-type-dot.tsx";
 
 /** What the source says about a station, and how far to trust it. Skips what the source lacks. */
@@ -9,9 +10,7 @@ export function StationDetails({ station }: { station: Station }) {
   const format = useFormatter();
   return (
     <>
-      <p className="rounded-md border border-line-strong px-2.5 py-1.5">
-        {t(`card.${station.verification}`)}
-      </p>
+      <p className="rounded-md border border-line-strong px-2.5 py-1.5">{t("card.unverified")}</p>
       <dl className="mt-3 flex flex-col gap-2">
         <Field label={t("card.taxiType")}>
           <span className="flex items-center gap-2">

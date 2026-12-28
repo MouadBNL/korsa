@@ -1,8 +1,8 @@
+import type { Station } from "@korsa/domain";
 import { Drawer } from "@korsa/ui";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { useStationLabel } from "../hooks/use-station-label.ts";
-import type { Station } from "../model/station.ts";
 import { CARD_PLACE } from "./side-column.ts";
 import { StationDetails } from "./station-details.tsx";
 

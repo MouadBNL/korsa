@@ -1,7 +1,8 @@
+import { isInPilotArea, type Station } from "@korsa/domain";
 import * as z from "zod";
 import type { Box, MapPosition } from "../../../lib/geo.ts";
-import { boxAround, contains, PILOT_AREA, ZOOMS } from "./area.ts";
-import { boxOfArea, type Station } from "./station.ts";
+import { boxAround, ZOOMS } from "./area.ts";
+import { boxOfArea } from "./station.ts";
 
 /** What a link reopens: all of the screen that a rider can share. The language is not part of it. */
 export type SharedView = {
@@ -11,7 +12,7 @@ export type SharedView = {
   readonly stationId: string | null;
 };
 
-/** The same in the address: `?lat=34.02012&lng=-6.83099&z=14.5&station=way%2F845666997`. */
+/** The same in the address: `?lat=34.02012&lng=-6.83099&z=14.5&station=01a2bd72-…`. */
 export type LinkSearch = {
   readonly lat?: number | undefined;
   readonly lng?: number | undefined;
@@ -22,7 +23,7 @@ export type LinkSearch = {
 const LinkPosition = z
   .object({ lat: z.number(), lng: z.number(), z: z.number().min(ZOOMS.min).max(ZOOMS.max) })
   .transform(({ lat, lng, z: zoom }): MapPosition => ({ center: { lat, lng }, zoom }))
-  .refine(({ center }) => contains(PILOT_AREA, center));
+  .refine(({ center }) => isInPilotArea(center));
 
 /** Never strict: a station nobody knows deserves a message, so it must not go unnoticed here. */
 const LinkStation = z.object({ station: z.coerce.string().min(1) });

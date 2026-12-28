@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@korsa/contracts": "workspace:*",
+    "@korsa/domain": "workspace:*",
     "@korsa/result": "workspace:*",
     "@korsa/ui": "workspace:*",
     "@orpc/client": "catalog:",

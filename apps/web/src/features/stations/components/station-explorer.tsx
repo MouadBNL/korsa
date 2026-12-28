@@ -1,3 +1,4 @@
+import type { Station } from "@korsa/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
@@ -9,12 +10,13 @@ import { useMap } from "../hooks/use-map.effect.ts";
 import { useReturnFocus } from "../hooks/use-return-focus.ts";
 import { startOf } from "../model/link.ts";
 import { mapProblem } from "../model/map-problem.ts";
-import { boxOfArea, stationsInView, type Station } from "../model/station.ts";
+import { boxOfArea, stationsInView } from "../model/station.ts";
 import { AreaButtons } from "./area-buttons.tsx";
 import { MapLegend } from "./map-legend.tsx";
 import { StationCard } from "./station-card.tsx";
 import { StationList } from "./station-list.tsx";
 import { StationMap } from "./station-map.tsx";
+import { StationsLoading } from "./stations-loading.tsx";
 
 /**
  * Every station of the pilot on a map that opens on Rabat, and a list of those in view: beside the
@@ -31,8 +33,7 @@ export function StationExplorer() {
       </p>
     );
   }
-  // The route's loader waits for the stations, so this does not show.
-  return stations.isPending ? null : <Explorer stations={stations.data} />;
+  return stations.isPending ? <StationsLoading /> : <Explorer stations={stations.data} />;
 }
 
 function Explorer({ stations }: { stations: readonly Station[] }) {
