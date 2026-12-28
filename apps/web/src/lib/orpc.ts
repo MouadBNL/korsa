@@ -9,11 +9,18 @@ import { RPCLink } from "@orpc/client/fetch";
  */
 const ANSWER_LIMIT_MS = 8_000;
 
-/** A timer and not `AbortSignal.timeout()`, whose clock a test cannot move. */
-function answerLimit(): AbortSignal {
-  const limit = new AbortController();
-  setTimeout(() => limit.abort(), ANSWER_LIMIT_MS);
-  return limit.signal;
+/**
+ * Aborts with the caller's signal, or once the limit has passed. By hand, and not with
+ * `AbortSignal.any()`: the oldest browsers the build supports lack it (Safari before 17.4). A timer
+ * and not `AbortSignal.timeout()`, whose clock a test cannot move.
+ */
+function withAnswerLimit(caller: AbortSignal): AbortSignal {
+  const limited = new AbortController();
+  const follow = () => limited.abort(caller.reason);
+  if (caller.aborted) follow();
+  caller.addEventListener("abort", follow, { once: true });
+  setTimeout(() => limited.abort(), ANSWER_LIMIT_MS);
+  return limited.signal;
 }
 
 /**
@@ -30,6 +37,6 @@ export const api: ApiClient = createORPCClient(
     // and a test can stub the global `fetch` after importing it (testing/rpc-responses.ts).
     url: () => new URL("/rpc", window.location.origin),
     fetch: async (request, init) =>
-      fetch(request, { ...init, signal: AbortSignal.any([request.signal, answerLimit()]) }),
+      fetch(request, { ...init, signal: withAnswerLimit(request.signal) }),
   }),
 );

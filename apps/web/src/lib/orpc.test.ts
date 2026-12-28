@@ -30,3 +30,31 @@ it("gives up on an API that never answers after 8 seconds, as when it can't be r
   await vi.advanceTimersByTimeAsync(1_000);
   expect(settled).toHaveBeenCalledWith({ ok: false, error: { type: "unreachable" } });
 });
+
+it("reaches the API in the oldest browsers the build supports, which lack AbortSignal.any()", async () => {
+  vi.stubGlobal("AbortSignal", { any: undefined });
+  const fetched = vi.fn<(request: Request, init?: RequestInit) => Promise<Response>>(async () =>
+    Response.json({ json: [] }),
+  );
+  vi.stubGlobal("fetch", fetched);
+
+  await expect(fromPromise(() => api.stations.list(), failureOf("stations.list"))).resolves.toEqual(
+    { ok: true, value: [] },
+  );
+});
+
+it("stops the request when its caller no longer wants the answer", async () => {
+  vi.stubGlobal("fetch", neverAnswers);
+  const caller = new AbortController();
+  const settled = vi.fn<(result: unknown) => void>();
+  void fromPromise(
+    () => api.stations.list(undefined, { signal: caller.signal }),
+    failureOf("stations.list"),
+  ).then(settled);
+
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(settled).not.toHaveBeenCalled();
+  caller.abort();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(settled).toHaveBeenCalledOnce();
+});
